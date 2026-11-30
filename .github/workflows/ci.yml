@@ -83,7 +83,7 @@ jobs:
       # Needed for validate.sh workflow-manifest freshness (`go run`); not used
       # to compile actionlint/osv-scanner anymore.
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: engine/go.mod
           cache-dependency-path: engine/go.mod
@@ -200,7 +200,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check --require-hashes -r scripts/requirements-ci.txt
 
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: engine/go.mod
           cache: false
@@ -259,7 +259,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: engine/go.mod
           cache: false
@@ -395,7 +395,7 @@ jobs:
           'GOCACHE=E:/go-build' >> $env:GITHUB_ENV
 
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: engine/go.mod
           cache: false
@@ -499,7 +499,7 @@ jobs:
       # produces every target (darwin/linux/windows × amd64/arm64) with no
       # cross-toolchain. The binaries + sha256 sidecars are attached to the Release.
       - name: Set up Go
-        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: engine/go.mod
           # Never restore a shared Go module/build cache into the publish job.
