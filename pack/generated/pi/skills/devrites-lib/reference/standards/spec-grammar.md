@@ -50,6 +50,28 @@ The normative rules the root checks:
   | Unwanted | IF \<unwanted> THEN the system SHALL \<response> |
   | Optional | WHERE \<feature on> the system SHALL \<behavior> |
 
+## State transitions (when behavior is stateful)
+
+A requirement over a lifecycle (order, token, job, subscription, document) names its
+states explicitly; prose verbs ("cancelled", "expired") scattered through scenarios are
+not a state model. Add one transition table under the requirement:
+
+| From | Event + guard | To | Observable effect |
+|---|---|---|---|
+| paid | refund recorded | refunded | balance restored; invoice re-openable |
+
+- Enumerate states from the branches the current code/design already has first; a state
+  no code path can reach is a **missing-state finding** to resolve in spec, not a state
+  to design into existence silently.
+- Name the invalid transitions: every `From × Event` pair the table omits must be
+  either impossible by construction (say why) or carry a rejection scenario
+  (`WHEN <event> in <state> THEN <denied, state unchanged>`).
+- Terminal states name their exits (none, or the explicit re-entry event); a state
+  entered with no exit and no terminal marking is an ambiguity, returned to clarify.
+- **Failing case:** spec scenarios describe "cancel" from `pending` and `paid` but never
+  from `shipped`; build invents an outcome (silent success, double refund, or 500) and
+  proof passes because no scenario covers the omitted cell.
+
 ## Behavior first: WHAT, not HOW
 
 A spec requirement describes observable behavior, not the implementation that delivers it
@@ -63,6 +85,26 @@ Acceptance criteria are **surface-anchored**: they observe the outermost surface
 system can see. If the feature is an API contract, the THEN names the response shape/status; if it
 is a UI flow, the THEN names the visible state. Internal rows, helper calls, and emitted logs can
 support proof, but they are not the criterion unless the spec's surface is explicitly internal.
+
+## Unresolved-question marker (fail closed, never invent)
+
+A requirement whose material answer is not yet known carries one marker line under a
+`## Open questions` heading in `spec.md` — never inside an AC or Requirement line:
+
+`- [UNRESOLVED: <qid> <one-line question>]`
+
+- `<qid>` MUST name a live entry in `questions.md` or an `open` row in
+  `decision-coverage.md` with a named owner. A marker with no backing entry is
+  decoration and fails spec review.
+- While any marker is open: `rite-clarify` MUST NOT write `Decision coverage: CLEAR`,
+  temper/define MUST treat the marked behavior as an assumption with a named
+  consequence or stop, and build MUST NOT implement the marked behavior. **Failing
+  case:** a retention period left blank in spec is invented by build as 30 days and
+  sealed as if specified.
+- Closing a marker requires the answer recorded in `decisions.md` (or the owning
+  artifact) and the marker removed in the same change; history lives in
+  `questions.md`, not in a stale marker. A marker inside an AC line is malformed —
+  grammar failure, returned to spec owner, never silently stripped downstream.
 
 ## How it composes (no new gate, no duplication)
 

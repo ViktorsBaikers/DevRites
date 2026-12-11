@@ -55,6 +55,19 @@ native maximum activations/iterations and wall time. Add token/cost
 caps when the host exposes them. One observation cycle per wake is the work unit; the
 skill never starts its own timer or background poller.
 
+**Capacity and rule-change discipline.** A loop fleet reserves headroom for interactive
+work: batch rules' combined `parallel` stays below worker capacity so an urgent wake is
+never queued behind long batch cycles. An agent/host reporting quota exhaustion
+(`limitedUntil`-style signal) receives no new dispatch until its stated recovery time;
+queued work resumes automatically, or fails over to a named alternate agent only when
+that alternate can work in the same `cwd` — never silently re-homed. Rule/config edits
+are validated before activation (dry-run the edited rule set; on error the previous
+rules keep running and the error is reported — a bad edit never stops the fleet
+silently). Pausing a rule states its reason and, on resume, enumerates events skipped
+while paused; replay, when the user asks, delivers each skipped event exactly once.
+**Failing case:** a malformed rule edit halts all automations overnight with no signal,
+or resumed work replays the same alert three times.
+
 Before each wake or dispatch, re-read `.devrites/ACTIVE`, the active workspace,
 `.devrites/AFK`, and current external state. Do not infer authority from an earlier
 chat turn. Refuse overlapping writer cycles for the same workspace; a still-running

@@ -380,8 +380,8 @@ from pathlib import Path
 root = Path(sys.argv[1])
 exceptions = json.loads((root / "scripts/npm-audit-exceptions.json").read_text())
 text = (root / "osv-scanner.toml").read_text()
-if 'name = "glob|minimatch|undici|ip-address"' not in text or "vulnerability.ignore = true" not in text:
-    raise SystemExit("osv-scanner.toml must ignore npm's bundled glob, minimatch, undici, and ip-address")
+if 'name = "glob|minimatch|undici|ip-address|tar"' not in text or "vulnerability.ignore = true" not in text:
+    raise SystemExit("osv-scanner.toml must ignore npm's bundled glob, minimatch, undici, ip-address, and tar")
 blocks = re.findall(r"(?m)^\[\[IgnoredVulns\]\](.*?)(?=\n\[\[|\Z)", text, re.S)
 osv = {}
 for block in blocks:

@@ -60,8 +60,15 @@ One binary test per pair; both true ⇒ ask once.
 | `devrites-interview` vs `rite-spec` | No feature can be named yet (extract intent) vs a named feature to specify; interview output feeds spec. |
 | `devrites-interview` vs `rite-frame` | Open-ended intent with no task vs one imperative task whose outcome or done check is unnamed. |
 | `rite-clarify` vs `devrites-interview` | Does a completed `spec.md` exist? Yes → clarify audits its decision surface (may reuse interview's one-question form); no → interview. |
+| `devrites-evidence-scout` vs `devrites-source-driven` | Question names this repository's current behavior/coverage → scout; names a pinned external dependency's behavior → source-driven. Both read-only is not a tie-breaker. |
+| `devrites-audit` vs `devrites-doubt` | One axis over a completed diff, findings only → audit; one consequential decision or claim to stress-test before committing → doubt. |
 
-Wrong-skill fire: stop, admit it, switch rites.
+Wrong-skill fire: stop, admit it, switch rites. Record the mis-route in the same turn
+in `decisions.md` as `mis-route: <intent> → fired <skill> ≠ correct <skill>`; the same
+pair mis-firing twice is a routing defect — fix the description/tie-breaker per
+[`skill-authoring.md`](standards/skill-authoring.md) § Routing metadata, never by
+answering under the wrong rite. **Failing case:** a wrong rite answers twice and the
+trigger phrase still routes there, so every later session repeats it.
 
 | User intent | Route | Defining constraint |
 | --- | --- | --- |

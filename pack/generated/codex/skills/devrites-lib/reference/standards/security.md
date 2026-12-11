@@ -2,6 +2,16 @@
 
 > Applies when: any input, auth, data, integration, or secrets surface.
 
+## Contents
+
+Route security depth by change type · Treat all external input as untrusted ·
+Abuse cases · SSRF · Least privilege · Authentication, authorization, tenant
+isolation · Abuse limits and account recovery · Files, path traversal, parsing ·
+Secrets · Fail closed · Dependencies & supply chain · Trust boundary ·
+Reachability sets severity · Architecture-level signals · Lifecycle checks ·
+Prompt-injection resistance · AI/LLM features · Agentic skills (AST) ·
+Framework references on findings
+
 Assume hostile input; trust is earned. Security applies to every input, auth, data, or external-system change, not a separate phase.
 
 ## Route security depth by change type
@@ -23,6 +33,7 @@ Load only the domains a change can reach; every applicable one is mandatory (cor
 | Crypto, tokens, randomness, password hashing | Cryptographic failures: algorithm/mode, key and nonce handling, CSPRNG use, slow salted password hashing, constant-time comparison |
 | Client rendering/bundles | Raw-HTML sinks, URL schemes, `postMessage` origin, server-only modules/secrets in client bundles, tokens in web storage, client-only authorization |
 | Model/agent/RAG/tool surfaces | Prompt injection via content, tool-use abuse, model-output trust, RAG poisoning, agent privilege escalation, secret leakage through prompts/logs |
+| Native/FFI/unsafe code, untrusted-byte parsers, kernel/drivers | Memory safety: bounds/lifetime/integer classes, ABI, loader behavior |
 
 A finding fitting no row maps to its nearest row; the missing row is an index bug fixed in the same change.
 A changed surface that matches no row fails closed: run the
@@ -49,6 +60,18 @@ the fixture is absent; this proves neither authorization nor tenant isolation.
 ## SSRF
 
 A server-side fetch of a **user-supplied URL** reaches what *your* server can reach. Allowlist scheme+host (denylists leak); resolve and inspect every returned IP — reject unless public unicast (covers loopback, link-local, metadata `169.254.169.254`, private, IPv6 ULA); pin the resolved IP (or use a re-validating egress proxy) so DNS-rebinding can't flip it between check and fetch.
+
+## Memory-unsafe and native code
+
+When the routing row fires: re-derive every bound/length/lifetime from attacker inputs
+and all callers (worst accepted case, not a test vector); split large surfaces by
+parser, allocator/lifetime, FFI, or privileged interface. Validate in a local harness
+(sanitizers, fuzz targets, deterministic concurrency tests) naming what instrumentation
+actually covers. A panic/crash is a defect only when realistic untrusted input reaches
+it — never infer corruption from a label. `confirmed` needs source evidence plus bounded
+local validation; unknown ABI/allocator/reachability/deployment facts stay
+`needs_validation`. **Failing case:** test-only fuzz crash sealed Critical with no
+production reachability shown.
 
 ## Least privilege
 
@@ -78,6 +101,7 @@ A server-side fetch of a **user-supplied URL** reaches what *your* server can re
 
 - Never hard-code or commit secrets; use env/vault. Never log secrets, tokens, or personal data.
 - Diagnostics are sanitized: typed markers (`<redacted:authorization>`) replace credentials/tokens/personal data; raw secret-bearing material never enters scratch, evidence, review, handoff, output. If redaction removes the decisive signal, record `cannot_verify` plus a safe manual step.
+- Evidence captures (screenshots, HAR/exports, transcripts): own secrets always masked; other-user PII masked unless cross-account impact is being demonstrated (then minimized); trace/request IDs and request/response shapes stay — reviewers need them to reproduce. **Failing case:** proof screenshot leaks a session cookie, or over-redaction strips the decisive shape.
 - Deliver just-in-time, scope tightly, rotate on exposure. Catch staged-diff leaks before history; once remote, rotate first then scrub ([`hooks.md`](hooks.md)).
 
 ## Fail closed
@@ -281,3 +305,12 @@ observation where independence is required. **Failing case:** a claimed denial i
 verified because two agents repeat the same hashed, unexercised report.
 
 Bind findings to framework identifiers **where written**: ATT&CK technique ids for adversary behavior, D3FEND countermeasures when a mitigation is named, NIST CSF function-categories for governance framing, CWE ids with the CWE list version, OWASP Top 10 ids with their year (`A05:2025`), ASVS ids with their version (`v5.0.0-<chapter>.<section>.<req>`), ATLAS ids with the content version (released monthly), ASI ids (OWASP Agentic Applications), or AST ids (OWASP Agentic Skills Top 10) for model/agent-facing techniques. A cited id must resolve against the framework version the project pins — an id absent from that version, an unqualified edition-dependent id, or an AST id used as an ASI alias, is a finding, not a citation. Never derive one framework's id from another's from memory or a secondary crosswalk. Each id names the evidence element it instantiates; an identical id list pasted across unrelated findings is decoration, removed. **Failing case:** a finding cites "A03 Injection", a 2021 slot; `A03:2025` is software supply chain failures. Rules carry ids at authorship; summaries derive from those citations later. Annotation, not busywork — omit when no identifier strengthens remediation. Severity follows [`code-review.md`](code-review.md); Critical blocks Seal.
+
+Every security finding traces **Evidence → Finding → Path**: Evidence is the observed
+artifact or command output, Finding is the violated rule or framework id above, Path is
+the `file:line` where the boundary crossing occurs. A row missing any link is a
+`gap`, not a finding, and never raises severity. **Failing case:** "injection is
+possible" with no sink path cited — nothing to fix, verify, or recheck. NIST AI RMF
+(govern/map/measure/manage) may frame governance findings beside NIST CSF; an AI RMF
+function never substitutes for the ATLAS/ASI technique id that makes the finding
+actionable.

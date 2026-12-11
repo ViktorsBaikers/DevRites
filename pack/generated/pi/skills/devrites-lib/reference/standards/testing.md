@@ -2,6 +2,12 @@
 
 > Applies when: writing, reviewing, or relying on tests as evidence.
 
+## Contents
+
+Shape: a pyramid · Completeness · Assertion strength · Test integrity ·
+The verification gap · DAMP over DRY · Test doubles · Prove the introduced
+risk · False-positive checks · Determinism · Use the project's tooling
+
 Tests are evidence. They exist to prove behavior and to catch regressions, not to hit a
 coverage number.
 

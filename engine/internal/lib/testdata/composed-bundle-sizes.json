@@ -1,30 +1,30 @@
 {
   "devrites-api-interface": {
-    "root": 75598,
+    "root": 77976,
     "floor": 14617
   },
   "devrites-audit": {
-    "root": 70770,
+    "root": 71248,
     "role": "performance-reviewer",
     "roleFloor": 31675,
     "roleCeiling": 41167
   },
   "devrites-browser-proof": {
-    "root": 57926,
+    "root": 60304,
     "floor": 24974
   },
   "devrites-debug-recovery": {
-    "root": 89846,
+    "root": 92224,
     "floor": 25030
   },
   "devrites-doubt": {
-    "root": 109473,
+    "root": 112701,
     "role": "doubt-reviewer",
     "roleFloor": 27131,
-    "roleCeiling": 56026
+    "roleCeiling": 58404
   },
   "devrites-frontend-craft": {
-    "root": 79006,
+    "root": 79248,
     "floor": 54895
   },
   "devrites-interview": {
@@ -36,73 +36,73 @@
     "floor": 8822
   },
   "devrites-source-driven": {
-    "root": 44067,
+    "root": 44917,
     "role": "evidence-scout",
-    "roleFloor": 38978,
-    "roleCeiling": 38978
+    "roleFloor": 39828,
+    "roleCeiling": 39828
   },
   "devrites-ux-shape": {
     "root": 70923,
     "floor": 40625
   },
   "rite": {
-    "root": 51976,
+    "root": 53313,
     "floor": 14437
   },
   "rite-adopt": {
-    "root": 42734,
+    "root": 45112,
     "floor": 18345
   },
   "rite-autocomplete": {
-    "root": 144530,
-    "floor": 107414
+    "root": 144347,
+    "floor": 107231
   },
   "rite-build": {
-    "root": 288779,
+    "root": 292078,
     "role": "code-reviewer",
     "roleFloor": 41955,
-    "roleCeiling": 129827
+    "roleCeiling": 133126
   },
   "rite-clarify": {
-    "root": 97851,
+    "root": 113620,
     "role": "evidence-scout",
-    "roleFloor": 35458,
-    "roleCeiling": 35524
+    "roleFloor": 51224,
+    "roleCeiling": 51290
   },
   "rite-converge": {
-    "root": 171318,
+    "root": 174822,
     "role": "evidence-scout",
-    "roleFloor": 78244,
-    "roleCeiling": 127455
+    "roleFloor": 80900,
+    "roleCeiling": 130111
   },
   "rite-customize": {
-    "root": 38835,
+    "root": 41213,
     "floor": 14446
   },
   "rite-define": {
-    "root": 228439,
+    "root": 232067,
     "role": "plan-drafter",
-    "roleFloor": 96822,
-    "roleCeiling": 166098
+    "roleFloor": 99234,
+    "roleCeiling": 169726
   },
   "rite-doctor": {
     "root": 14623,
     "floor": 14623
   },
   "rite-dogfood": {
-    "root": 105189,
+    "root": 106281,
     "floor": 41872
   },
   "rite-explain": {
-    "root": 39933,
+    "root": 40783,
     "floor": 6677
   },
   "rite-fast": {
-    "root": 120307,
-    "floor": 44456
+    "root": 125339,
+    "floor": 46868
   },
   "rite-frame": {
-    "root": 51203,
+    "root": 52124,
     "floor": 20192
   },
   "rite-handoff": {
@@ -110,88 +110,88 @@
     "floor": 22904
   },
   "rite-harness": {
-    "root": 56450,
+    "root": 57542,
     "floor": 23438
   },
   "rite-learn": {
-    "root": 47555,
+    "root": 49621,
     "role": "retrospector",
-    "roleFloor": 42439,
-    "roleCeiling": 42439
+    "roleFloor": 44505,
+    "roleCeiling": 44505
   },
   "rite-plan": {
-    "root": 187220,
+    "root": 187814,
     "role": "evidence-scout",
-    "roleFloor": 77906,
-    "roleCeiling": 109557
+    "roleFloor": 77650,
+    "roleCeiling": 109301
   },
   "rite-polish": {
-    "root": 132649,
+    "root": 133328,
     "role": "slice-wright",
     "roleFloor": 64929,
-    "roleCeiling": 103094
+    "roleCeiling": 103773
   },
   "rite-pov": {
-    "root": 26461,
-    "floor": 26461
+    "root": 27311,
+    "floor": 27311
   },
   "rite-pr-feedback": {
-    "root": 62902,
+    "root": 65522,
     "floor": 17348
   },
   "rite-pressure-test": {
-    "root": 23749,
-    "floor": 23749
+    "root": 24610,
+    "floor": 24610
   },
   "rite-prototype": {
     "root": 14446,
     "floor": 14446
   },
   "rite-prove": {
-    "root": 220108,
+    "root": 222762,
     "role": "proof-runner",
-    "roleFloor": 100986,
-    "roleCeiling": 156756
+    "roleFloor": 103642,
+    "roleCeiling": 159412
   },
   "rite-quick": {
-    "root": 104439,
+    "root": 107738,
     "floor": 20327
   },
   "rite-resolve": {
-    "root": 74791,
+    "root": 76007,
     "floor": 22004
   },
   "rite-review": {
-    "root": 253827,
+    "root": 257773,
     "role": "code-reviewer",
     "roleFloor": 43298,
-    "roleCeiling": 188604
+    "roleCeiling": 191224
   },
   "rite-seal": {
-    "root": 190915,
+    "root": 195228,
     "role": "code-reviewer",
     "roleFloor": 59306,
-    "roleCeiling": 137480
+    "roleCeiling": 141316
   },
   "rite-ship": {
     "root": 95706,
     "floor": 46407
   },
   "rite-spec": {
-    "root": 194389,
+    "root": 198017,
     "role": "evidence-scout",
     "roleFloor": 80713,
-    "roleCeiling": 132080
+    "roleCeiling": 135708
   },
   "rite-status": {
     "root": 14623,
     "floor": 14623
   },
   "rite-temper": {
-    "root": 158250,
+    "root": 160145,
     "role": "strategy-reviewer",
     "roleFloor": 53136,
-    "roleCeiling": 92936
+    "roleCeiling": 94831
   },
   "rite-upgrade": {
     "root": 45519,
@@ -200,17 +200,17 @@
     "roleCeiling": 40444
   },
   "rite-vet": {
-    "root": 319570,
+    "root": 323379,
     "role": "devex-reviewer",
     "roleFloor": 69820,
-    "roleCeiling": 196989
+    "roleCeiling": 200322
   },
   "rite-watch-pr": {
-    "root": 46304,
-    "floor": 21915
+    "root": 49677,
+    "floor": 22910
   },
   "rite-zoom-out": {
-    "root": 37173,
-    "floor": 37173
+    "root": 38023,
+    "floor": 38023
   }
 }
