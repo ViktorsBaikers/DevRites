@@ -2,6 +2,16 @@
 
 All notable changes to DevRites are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and DevRites adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases are generated automatically by [semantic-release](https://semantic-release.gitbook.io/) from Conventional Commits on `main`.
 
+## [7.5.0](https://github.com/ViktorsBaikers/DevRites/compare/v7.4.2...v7.5.0) (2026-12-11)
+
+### Added
+
+* **skills:** markdown upgrade guidance and CI alignment ([5bf7829](https://github.com/ViktorsBaikers/DevRites/commit/5bf782901d6efab485ad89183936e64750696ab8)), references [#225](https://github.com/ViktorsBaikers/DevRites/issues/225)
+
+### Documentation
+
+* **repo:** markdown upgrade, CI node/go fixes, cap raise ([#225](https://github.com/ViktorsBaikers/DevRites/issues/225)) ([3042798](https://github.com/ViktorsBaikers/DevRites/commit/3042798b9239e271ba22487f2653eff9d0957cac))
+
 ## [7.4.2](https://github.com/ViktorsBaikers/DevRites/compare/v7.4.1...v7.4.2) (2026-11-16)
 
 ### Fixed
