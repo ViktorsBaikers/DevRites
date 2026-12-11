@@ -261,6 +261,12 @@ counting children any leaf spawned, and fit them within the shared actual host
 actor budget alongside writers and all other phases. Refuse a larger swarm and
 role substitution: queue complete subwaves while preserving required coverage.
 Overlapping reviewers increase duplicate findings and reconciliation work.
+Writer concurrency above four concurrent writers needs a recorded reason in the batch
+contract (disjoint write sets and seams); past that point coordination and merge
+reconciliation grow faster than throughput — the cap is a ceiling, not a quota, and
+extra writers on shared seams are refused in favour of sequential slices.
+**Failing case:** eight writers on overlapping seams produce passes-alone/fails-together
+results whose conflicts consume the time parallelism saved.
 
 ## Children are tools, not peers
 

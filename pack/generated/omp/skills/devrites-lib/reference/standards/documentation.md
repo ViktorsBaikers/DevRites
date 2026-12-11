@@ -53,3 +53,20 @@ owning rite instead ([`core.md`](core.md) #4). Pick a steering verb deliberately
 file absorb every new topic. Document what code cannot own (contracts, invariants,
 decisions, rationale); a doc that restates implementation drifts the day it lands.
 Sparse is correct — never pad a document to look complete.
+
+**Alignment, not accumulation.** An alignment pass (docs drifted from code after several
+changes) edits in place: fix the stale claim where it stands, merge duplicates, delete
+superseded text — the file usually stays the same length or shrinks. Appending a dated
+correction beside the stale claim leaves two answers; the next reader picks one.
+Start from a mechanical inventory, not memory: list the rule-file chain, all Markdown,
+symlinks, and `git status`, then search every changed name (field, route, env var,
+command, service) across the knowledge files. A "shipped/fixed/done" claim needs live
+evidence — a command actually run, config read, or deployment record pointing at this
+commit; merged ≠ deployed ≠ user-visible. Unverifiable claims are marked unverified in
+the report, never written as fact.
+
+**One fact, one home.** The full statement of a fact lives in exactly one place —
+rules files hold what the next agent must not get wrong, README/docs hold usage and
+operation, memory holds preferences and pointers, git history holds process. Every
+other mention is a one-line pointer. The common leak is updating the rules file and
+forgetting the README or downstream doc that repeats the fact.

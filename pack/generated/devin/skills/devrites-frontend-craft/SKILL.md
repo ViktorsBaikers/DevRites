@@ -63,7 +63,10 @@ before coding. **Ask before coding if the visual direction or UX flow is still a
 - Run the **visual convergence loop** in the browser (using `devrites-browser-proof`; deltas land in its Visual Verdict scorecard): render the
   slice's named states/viewports/input modes, open the screenshots, compare them with the
   brief + target R-ids, record material deltas, fix, and re-render until none remain. A
-  detector/checklist is a floor, not the visual verdict.
+  detector/checklist is a floor, not the visual verdict. Cap convergence at 3 rounds
+  per slice: a fourth material delta escalates with the scorecard's open rows named —
+  unbounded re-render is churn, not craft. **Failing case:** round 6 still chasing a
+  1px drift while a named state remains uncaptured.
 - **Every interactive element has an asserting test at the right level:** each field,
   checkbox, radio, select, toggle, button, and actionable link gets a unit/component test for
   what it *does* (validation, toggle, options, enabled/disabled, handler); critical journeys

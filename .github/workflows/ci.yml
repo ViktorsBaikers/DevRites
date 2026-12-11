@@ -73,7 +73,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version: '26'
           cache: 'npm'
 
       - name: Install npm deps
@@ -219,7 +219,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version: '26'
           cache: 'npm'
 
       - name: Install npm dependencies
@@ -348,7 +348,10 @@ jobs:
 
   # The same suite on every OS/arch the release ships. Race detector on all
   # but Windows, where it is historically flaky under load (the scheduled
-  # engine-windows-race workflow covers it).
+  # engine-windows-race workflow covers it). macOS runs the race suite split
+  # per package group (parallel / lib / install / rest): the full race suite
+  # exceeds the macOS runner's effective execution ceiling and the job is
+  # cancelled mid-run at ~15m with no test failure reported.
   #
   # Run every test on every selected platform. Test-input cache bookkeeping
   # can exceed execution time (golang/go#72992); -count=1 avoids that work.
@@ -363,10 +366,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: linux amd64, os: ubuntu-latest, race: '-race' }
-          - { name: linux arm64, os: ubuntu-24.04-arm, race: '-race' }
-          - { name: macos, os: macos-latest, race: '-race' }
-          - { name: windows, os: windows-latest, race: '' }
+          - { name: linux amd64, os: ubuntu-latest, race: '-race', packages: './internal/parallel ./internal/lib ./internal/install ./...' }
+          - { name: linux arm64, os: ubuntu-24.04-arm, race: '-race', packages: './internal/parallel ./internal/lib ./internal/install ./...' }
+          - { name: macos parallel, os: macos-latest, race: '-race', packages: './internal/parallel' }
+          - { name: macos lib, os: macos-latest, race: '-race', packages: './internal/lib' }
+          - { name: macos install, os: macos-latest, race: '-race', packages: './internal/install' }
+          - { name: macos rest, os: macos-latest, race: '-race', packages: 'rest' }
+          - { name: windows, os: windows-latest, race: '', packages: './internal/parallel ./internal/lib ./internal/install ./...' }
     defaults:
       run:
         shell: bash
@@ -418,7 +424,17 @@ jobs:
         env:
           RACE: ${{ matrix.race }}
         # Start measured slow packages first; ./... still runs every package once.
-        run: go test ${RACE:+"$RACE"} -count=1 ./internal/parallel ./internal/lib ./internal/install ./...
+        # The 'rest' sentinel (macos split) expands to every package except the
+        # core three, which the sibling macos job runs.
+        run: |
+          pkgs='${{ matrix.packages }}'
+          if [ "$pkgs" = 'rest' ]; then
+            # shellcheck disable=SC2086,SC2046 # word splitting intended: package list
+            go test ${RACE:+"$RACE"} -count=1 $(go list ./... | grep -vE '/internal/(parallel|lib|install)$')
+          else
+            # shellcheck disable=SC2086 # word splitting intended: package list
+            go test ${RACE:+"$RACE"} -count=1 $pkgs
+          fi
 
       # Order-dependence check: shuffled, uncached, on the reference runner.
       - name: go test -shuffle=on (linux amd64)
@@ -478,7 +494,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24'
+          node-version: '26'
           # Do not restore a shared npm cache into the publish job (cache
           # poisoning was a 2026 npm incident path). setup-node v6 treats
           # `cache` as a package-manager name, so omit it and disable

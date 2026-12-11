@@ -35,6 +35,13 @@ In workspace `.devrites/work/<slug>/`, read `spec.md` for the data model, API, a
 affected areas, then `decisions.md` and `touched-files.md`. Run `git diff` and
 inspect the touched files. For source-to-sink candidates use `trace_path`
 (`mode: "data_flow"`) per `.omp/skills/devrites-lib/reference/standards/code-navigation.md`, then confirm each hop by reading it.
+The packet declares its mode (`diff` review of one change, or feature audit) and exact
+candidate paths; a candidate outside those paths or mode is a `gap` routed to the
+owning pass, never silently widened into this audit. Hygiene-only observations with
+no demonstrated principal/resource impact (end-of-life component alone, permissive
+header alone) are context capped at Suggestion — severity follows the impact chain
+in [`security.md`](skill://devrites-lib/reference/standards/security.md), never the
+label.
 
 ## Audit (feature scope, OWASP-oriented)
 
@@ -64,6 +71,10 @@ secrets in prompts, and no trust in model or tool output as instructions.
 Apply the three-tier discipline from
 `.omp/skills/devrites-lib/reference/standards/security.md`. Flag any value that
 reaches the trusted tier without crossing the required boundary.
+Each reported row traces Evidence → Finding → Path
+([`security.md`](skill://devrites-lib/reference/standards/security.md) § Framework
+references on findings); a row missing a link is admitted as `gap`, not a finding.
+
 Explicitly trace authn versus per-resource authz, tenant scope across storage/cache/search/
 jobs/model context, privilege-changing actions, resolved filesystem/archive paths, request
 forgery control, unsafe deserialization, and fail-closed environment defaults when relevant.

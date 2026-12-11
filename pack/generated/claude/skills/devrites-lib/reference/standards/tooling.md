@@ -47,6 +47,18 @@ or an analyzer whose terms bar private code without a license reports "clean".
 
 Context-waste anti-patterns: re-running one query for reassurance, reading a whole file for a one-line answer, graph queries where a known-path read suffices, re-searching an answered question.
 
+Count first, drill second: a count query (`rg -c`, scoped `wc -l`) precedes any
+content read over an unscoped tree — a one-line answer never costs a whole-tree walk.
+When a preferred CLI is absent the fallback is named, never improvised: `fd` absent →
+Glob; archive/PDF extractor (`rga`) absent → dedicated extractor, else
+`cannot_verify`; `tokei`/`scc` absent → scoped line-count aggregates only (never
+per-file reads to total LOC). Two scope traps invalidate absence claims: `rg -t ts`
+includes `.tsx` while `fd -e ts` does not, and plain `grep -r` loses ignore-file
+semantics in shells where `grep` is not the ignore-aware wrapper — a sweep built on
+either states its tool and scope or its "none found" is `uncertain`. **Failing case:**
+a secret sweep over `.tsx` files reports clean because the filename filter silently
+excluded them.
+
 **Host-recursive search is a first-fire finding.** When Grep/Glob/`rg` exist,
 `find` and `grep -r` are the expensive fallback, not the default. One such walk
 after the preferred route failed may be recorded; repeating it is waste.

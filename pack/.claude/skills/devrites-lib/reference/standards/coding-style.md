@@ -39,6 +39,14 @@ re-implement what the project (or stdlib) already provides. If forcing reuse wou
 distort the existing thing's shape, build a sibling and consolidate later: duplication
 is cheaper than the wrong abstraction (AHA). When a plan or slice adds a new
 implementation, name the nearest existing analog it considered — or record `none found`.
+Take the first rung that fully works, in order: **does it need to exist → existing
+project code → stdlib/platform feature → installed dependency → minimum new code**.
+A rung skipped is named in one line to the user (what was skipped and why), never
+silently gold-plated. New non-trivial logic ships with one small asserting check;
+trivial changes need none. A shortcut with a known limit carries the comment form
+`shortcut: <limit>, <when to upgrade>` so the debt is findable (`check windows`).
+**Failing case:** a new hand-rolled date parser lands while the platform date API or an
+installed dependency already parses the format — discovered only at the next upgrade.
 
 ## Edit reliably, change only what's asked
 - **No elision.** Never write `// ... rest unchanged` / `# ... existing code` in place of an

@@ -267,3 +267,28 @@ writes product source/tests; root-owned bounded `.devrites/**` follows `workflow
    a net-new skill needs the consumer evidence of rule 2 *and* failure of the fold.
 4. ≤2 net-new guidance files per round; prefer extending a standard; accepted file names load trigger + non-trigger before shipping.
 5. Rejections record reasons; revisit only on changed evidence.
+
+### Domain verdicts (2026-12-11 maintainer pass)
+
+Verdict each candidate domain against its named owner; `partial`/`absent` needs
+consumer evidence (rule 2) before any adoption, and a verdict of `covered` must name
+the owner file a reviewer can open — prose existence elsewhere is not coverage.
+
+| Domain | Verdict | Owner / disposition |
+|---|---|---|
+| Lifecycle, spec, plan, build, prove, review, seal | covered | `rite-*` skills + [`core.md`](core.md) gate contract |
+| Security, privacy, AI/LLM surfaces | covered | [`security.md`](security.md) routing table; LINDDUN for personal-data crossings |
+| Data, migrations, concurrency, retention | covered | [`data-integrity.md`](data-integrity.md) |
+| API, integrations, webhooks, jobs/queues | covered | `devrites-api-interface`, [`integration-reliability.md`](integration-reliability.md) |
+| Testing, proof, agent-behavior evals | covered | [`testing.md`](testing.md), `rite-prove`, § Wording evals above |
+| Performance, observability | covered | [`performance.md`](performance.md), [`observability.md`](observability.md) (measured trigger) |
+| Accessibility, design craft, anti-slop | covered | `devrites-frontend-craft`, [`quality-standards.md`](../../../devrites-frontend-craft/reference/quality-standards.md) |
+| Multi-repo / monorepo topology | covered | [`repository-topology.md`](repository-topology.md) |
+| Cost / token governance | partial | AFK sentinel caps exist ([`afk-hitl.md`](afk-hitl.md)); no spend-vs-cap evidence rule at Prove — adopt only on uncapped-spend evidence |
+| Compliance / sector audit regimes | partial | Provenance + `decisions.md` trails covered; sector regimes are project ADR territory |
+| ML / data-pipeline workflows | absent | Deferred: no pack consumer evidence; fold trigger vocabulary into `devrites-source-driven` when a named project needs it (rule 3) |
+| Language/framework skill catalogs | absent by design | Rejected: DevRites core stays language-neutral; per-language depth lives in `standards/review/` checklists. A 66-skill catalog imports breadth without a consumer |
+| Chaos / failure-injection practice | partial | Partial-failure rules covered in [`integration-reliability.md`](integration-reliability.md); active fault-injection tooling deferred until a consumer names the failure it must prove |
+
+**Failing case:** a domain is marked `covered` because a blog-tier reminder exists in
+some skill body, while no owner file carries a check a reviewer can fail.

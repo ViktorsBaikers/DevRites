@@ -2,7 +2,7 @@
 # scripts/validate.sh).
 #
 # npm@11.21.1 is pinned through @semantic-release/npm, which accepts only
-# npm ^11.6.2. That tarball bundles glob, minimatch, undici, and ip-address.
+# npm ^11.6.2. That tarball bundles glob, minimatch, undici, ip-address, and tar.
 # Overrides cannot replace inBundle copies, and npm@12.2.1 still bundles the
 # vulnerable versions. osv-scanner cannot ignore by install path, so these
 # package names are ignored wherever they appear. Remove a name from the
@@ -14,7 +14,7 @@
 # An IgnoredVulns entry must match one of those exceptions, including expiry.
 
 [[PackageOverrides]]
-name = "glob|minimatch|undici|ip-address"
+name = "glob|minimatch|undici|ip-address|tar"
 nameIsRegex = true
 ecosystem = "npm"
 vulnerability.ignore = true
