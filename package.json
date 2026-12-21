@@ -76,21 +76,21 @@
     "release:dry": "semantic-release --dry-run --no-ci"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
+    "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.2.3",
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/commit-analyzer": "14.0.0-beta.5",
     "@semantic-release/exec": "^7.1.0",
     "@semantic-release/git": "^11.0.1",
     "@semantic-release/npm": "^13.2.0",
-    "@semantic-release/release-notes-generator": "15.0.0-beta.4",
+    "@semantic-release/release-notes-generator": "15.0.1",
     "conventional-changelog-conventionalcommits": "^10.4.1",
     "husky": "^9.1.7",
-    "semantic-release": "^26.0.1"
+    "semantic-release": "^26.0.2"
   },
   "overrides": {
     "@semantic-release/commit-analyzer": "14.0.0-beta.5",
-    "@semantic-release/release-notes-generator": "15.0.0-beta.4",
+    "@semantic-release/release-notes-generator": "15.0.1",
     "@semantic-release/npm": {
       "npm": "11.21.1"
     },
