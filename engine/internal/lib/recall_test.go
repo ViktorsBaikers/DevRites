@@ -7,15 +7,15 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 )
 
 func recallManifest(paths ...string) string {
-	sorted := append([]string(nil), paths...)
-	sort.Strings(sorted)
+	sorted := slices.Clone(paths)
+	slices.Sort(sorted)
 	var b strings.Builder
 	b.WriteString("# Touched files\n\n## Touched files\nCandidate paths are declared only in the manifest below.\n\n## Candidate manifest\n| State | File | Slice | Reason |\n| --- | --- | --- | --- |\n")
 	for _, p := range sorted {

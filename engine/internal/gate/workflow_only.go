@@ -45,7 +45,7 @@ func workflowOnlyProblems(observation *state.WorkspaceObservation, policy state.
 		fact, _ := observation.Fact(name)
 		structural, _ := markdowntext.Structural(fact.Bytes())
 		mapped := map[string]bool{}
-		for _, line := range strings.Split(string(structural), "\n") {
+		for line := range strings.SplitSeq(string(structural), "\n") {
 			_, cells, table := workflowTableCells(line)
 			if !table || len(cells) != 2 {
 				continue
@@ -83,9 +83,9 @@ func workflowAdmission(raw []byte, slug string) (map[string]bool, error) {
 	text := strings.ReplaceAll(string(structural), "\r\n", "\n")
 	sections := map[string][]string{}
 	current := ""
-	for _, line := range strings.Split(text, "\n") {
-		if strings.HasPrefix(line, "## ") {
-			current = strings.TrimPrefix(line, "## ")
+	for line := range strings.SplitSeq(text, "\n") {
+		if after, ok := strings.CutPrefix(line, "## "); ok {
+			current = after
 			if _, duplicate := sections[current]; duplicate {
 				return fail()
 			}
@@ -155,7 +155,7 @@ func workflowAdmission(raw []byte, slug string) (map[string]bool, error) {
 			}
 		}
 		seen := map[string]bool{}
-		for _, field := range strings.Split(row[11], ",") {
+		for field := range strings.SplitSeq(row[11], ",") {
 			field = strings.TrimSpace(field)
 			if !workflowEvidenceRE.MatchString(field) || seen[field] {
 				return fail()

@@ -129,7 +129,7 @@ func TestRegressionUpdateAcceptsOwnerAuthorizedPhaseRepair(t *testing.T) {
 	}
 	writeFile(t, filepath.Join(dir, "state.md"), "# State\n\n## Cursor\n| Key | Value |\n| --- | --- |\n| phase | build |\n| status | running |\n")
 
-	for i := 0; i < 2; i++ {
+	for range 2 {
 		code, out := checkRegression(t, root, "feat")
 		if code != 3 || !strings.Contains(out, "REGRESSION: phase moved backward: seal -> build") || strings.Contains(out, "REGRESSION-BLESSED") {
 			t.Fatalf("unacknowledged phase loss code=%d out=%s", code, out)

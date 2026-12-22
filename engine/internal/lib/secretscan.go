@@ -2,13 +2,14 @@ package lib
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -166,18 +167,8 @@ func SecretScan(root string, args []string, stdin io.Reader, stdout, stderr io.W
 		}
 		findings = append(findings, stdinFindings...)
 	}
-	sort.Slice(findings, func(i, j int) bool {
-		left, right := findings[i], findings[j]
-		if left.Severity != right.Severity {
-			return left.Severity < right.Severity
-		}
-		if left.Path != right.Path {
-			return left.Path < right.Path
-		}
-		if left.Kind != right.Kind {
-			return left.Kind < right.Kind
-		}
-		return left.Offset < right.Offset
+	slices.SortFunc(findings, func(a, b secretFinding) int {
+		return cmp.Or(cmp.Compare(a.Severity, b.Severity), cmp.Compare(a.Path, b.Path), cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.Offset, b.Offset))
 	})
 	return writeSecretScanResult(findings, stdout, stderr)
 }
@@ -197,7 +188,7 @@ func gitChangedAndUntrackedNames(project string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, path := range strings.Split(string(out), "\x00") {
+	for path := range strings.SplitSeq(string(out), "\x00") {
 		if path != "" {
 			changed = append(changed, path)
 		}

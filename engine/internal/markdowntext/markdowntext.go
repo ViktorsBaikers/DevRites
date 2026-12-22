@@ -26,7 +26,7 @@ func structural(input []byte, comments bool) ([]byte, error) {
 		return nil, errors.New("markdown text contains NUL byte")
 	}
 
-	out := append([]byte(nil), input...)
+	out := bytes.Clone(input)
 	var marker byte
 	fenceWidth := 0
 	anchor, anchorStart := -1, 0

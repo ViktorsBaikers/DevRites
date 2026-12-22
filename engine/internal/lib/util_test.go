@@ -89,7 +89,7 @@ func TestCappedGitOutputConcurrentWriters(t *testing.T) {
 	chunk := []byte(strings.Repeat("x", size))
 
 	var seq cappedGitOutput
-	for i := 0; i < 2*writes; i++ {
+	for range 2 * writes {
 		_, _ = seq.Write(chunk)
 	}
 	if seq.Len() != 2*writes*size || seq.truncated {
@@ -98,14 +98,12 @@ func TestCappedGitOutputConcurrentWriters(t *testing.T) {
 
 	var out cappedGitOutput
 	var wg sync.WaitGroup
-	for w := 0; w < 2; w++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for i := 0; i < writes; i++ {
+	for range 2 {
+		wg.Go(func() {
+			for range writes {
 				_, _ = out.Write(chunk)
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	t.Logf("concurrent bytes %d of %d", out.Len(), 2*writes*size)

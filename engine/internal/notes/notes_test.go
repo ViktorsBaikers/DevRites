@@ -445,7 +445,7 @@ func TestCheckRepairLeavesNotesByteIdenticalWhenSubjectUnreadable(t *testing.T) 
 			if !strings.Contains(stdout.String(), "result: drifted") {
 				t.Fatalf("want a drifted result, got:\n%s", stdout.String())
 			}
-			for _, line := range strings.Split(stdout.String(), "\n") {
+			for line := range strings.SplitSeq(stdout.String(), "\n") {
 				if strings.HasPrefix(line, "note: NOTE-001 moved") {
 					t.Fatalf("reported a relocation the scan was never entitled to run: %q\n%s", line, stdout.String())
 				}

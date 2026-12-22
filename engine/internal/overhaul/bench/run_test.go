@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"math/rand/v2"
 	"os"
@@ -51,9 +52,7 @@ func run(t *testing.T, d map[string]any) (int, map[string]any, string) {
 
 func with(d map[string]any, kv ...any) map[string]any {
 	c := map[string]any{}
-	for k, v := range d {
-		c[k] = v
-	}
+	maps.Copy(c, d)
 	for i := 0; i < len(kv); i += 2 {
 		c[kv[i].(string)] = kv[i+1]
 	}

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/devrites/devrites/internal/acceptance"
@@ -112,10 +113,5 @@ func dryRunRows(rows []acceptance.PreflightRow, sliceID string) []acceptance.Pre
 }
 
 func containsToken(text, token string) bool {
-	for _, field := range strings.FieldsFunc(text, func(r rune) bool { return r == ' ' || r == ',' || r == ';' }) {
-		if field == token {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(strings.FieldsFunc(text, func(r rune) bool { return r == ' ' || r == ',' || r == ';' }), token)
 }

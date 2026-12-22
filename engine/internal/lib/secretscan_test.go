@@ -288,7 +288,7 @@ func TestSecretScanRejectsTooManyStagedEntries(t *testing.T) {
 	runSecretScanGit(t, project, "commit", "--allow-empty", "-qm", "baseline")
 	oid := strings.TrimSpace(runSecretScanGitInput(t, project, strings.NewReader("safe\n"), "hash-object", "-w", "--stdin"))
 	var entries strings.Builder
-	for i := 0; i < 4097; i++ {
+	for i := range 4097 {
 		entries.WriteString("100644 blob ")
 		entries.WriteString(oid)
 		entries.WriteByte('\t')
@@ -313,7 +313,7 @@ func TestSecretScanRejectsTooManyStagedEntries(t *testing.T) {
 func TestSecretScanRejectsExcessiveFindings(t *testing.T) {
 	secret := "ghp_" + strings.Repeat("l", 32)
 	var body strings.Builder
-	for i := 0; i < 4097; i++ {
+	for range 4097 {
 		body.WriteString(secret)
 		body.WriteByte('\n')
 	}

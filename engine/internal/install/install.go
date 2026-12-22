@@ -379,7 +379,7 @@ func inferSourceDir() string {
 	exe, err := os.Executable()
 	if err == nil {
 		dir := filepath.Dir(exe)
-		for i := 0; i < 4; i++ {
+		for range 4 {
 			if exists(filepath.Join(dir, "pack")) || exists(filepath.Join(dir, "engine")) {
 				return dir
 			}

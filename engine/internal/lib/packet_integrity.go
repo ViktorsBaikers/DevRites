@@ -24,7 +24,7 @@ type frozenDiffBinding struct {
 
 func frozenDiffBindings(raw []byte) ([]frozenDiffBinding, error) {
 	var bindings []frozenDiffBinding
-	for _, line := range strings.Split(string(raw), "\n") {
+	for line := range strings.SplitSeq(string(raw), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) == 0 || fields[0] != "diff" {
 			continue
@@ -252,7 +252,7 @@ func resolvePacketContext(root, slug, name string) (packetContextRef, error) {
 func lintPacketContexts(root, slug string, raw []byte) error {
 	bound := make(map[string]string)
 	var names []string
-	for _, line := range strings.Split(string(raw), "\n") {
+	for line := range strings.SplitSeq(string(raw), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) > 0 && fields[0] == "context" {
 			if len(fields) < 3 || len(fields[1]) != sha256.Size*2 {
@@ -340,7 +340,7 @@ func lintPacketDiffs(root, slug, packet string, required bool) error {
 		bound[path] = binding.digest
 	}
 	var names []string
-	for _, line := range strings.Split(string(raw), "\n") {
+	for line := range strings.SplitSeq(string(raw), "\n") {
 		if entry, candidate := strings.CutPrefix(line, "file "); candidate {
 			identity, path, complete := strings.Cut(entry, " ")
 			// Candidate file identities describe product paths, not reviewer inputs.

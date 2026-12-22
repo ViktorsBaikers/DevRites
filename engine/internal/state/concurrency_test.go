@@ -34,9 +34,7 @@ func TestFeatureLockSerializesRootAliases(t *testing.T) {
 		if i%2 == 0 {
 			lockRoot = alias
 		}
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			if err := WithFeatureLock(lockRoot, "feat", func() error {
 				raw, err := os.ReadFile(counter)
 				if err != nil {
@@ -50,7 +48,7 @@ func TestFeatureLockSerializesRootAliases(t *testing.T) {
 			}); err != nil {
 				t.Errorf("alias writer: %v", err)
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	if raw, err := os.ReadFile(counter); err != nil || string(raw) != "40" {
@@ -66,7 +64,7 @@ func TestAppendLogConcurrentNoInterleaveNoLoss(t *testing.T) {
 	const n = 64
 
 	var wg sync.WaitGroup
-	for i := 0; i < n; i++ {
+	for i := range n {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
@@ -135,11 +133,9 @@ func TestAtomicWriteReaderNeverSeesPartial(t *testing.T) {
 
 	// Readers: every read must be full-size and homogeneous (one writer's block),
 	// proving no partial or interleaved content is ever visible.
-	for r := 0; r < 4; r++ {
-		readers.Add(1)
-		go func() {
-			defer readers.Done()
-			for i := 0; i < 2000; i++ {
+	for range 4 {
+		readers.Go(func() {
+			for range 2000 {
 				data, err := os.ReadFile(path)
 				if err != nil {
 					t.Errorf("read: %v", err)
@@ -157,7 +153,7 @@ func TestAtomicWriteReaderNeverSeesPartial(t *testing.T) {
 					}
 				}
 			}
-		}()
+		})
 	}
 
 	readers.Wait() // readers finish their fixed loops; then stop the writers
@@ -187,10 +183,8 @@ func TestWithFeatureLockSerializesReadModifyWrite(t *testing.T) {
 
 	const n = 50
 	var wg sync.WaitGroup
-	for i := 0; i < n; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range n {
+		wg.Go(func() {
 			err := WithFeatureLock(root, slug, func() error {
 				raw, err := os.ReadFile(counter)
 				if err != nil {
@@ -202,7 +196,7 @@ func TestWithFeatureLockSerializesReadModifyWrite(t *testing.T) {
 			if err != nil {
 				t.Errorf("locked increment: %v", err)
 			}
-		}()
+		})
 	}
 	wg.Wait()
 

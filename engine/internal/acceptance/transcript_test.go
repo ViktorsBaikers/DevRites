@@ -1,7 +1,6 @@
 package acceptance
 
 import (
-	"context"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -28,7 +27,7 @@ func TestWriteTranscriptsBindsRunToCandidateAndRedacts(t *testing.T) {
 	var first string
 	for attempt := 1; attempt <= 2; attempt++ {
 		doc := ParseLedger(mustRead(t, ledgerPath))
-		results := RunGates(context.Background(), project, ledgerPath, doc, approved, true, 10*time.Second, nil)
+		results := RunGates(t.Context(), project, ledgerPath, doc, approved, true, 10*time.Second, nil)
 		paths, err := writeTranscripts(work, doc, results, before, before)
 		if err != nil || len(paths) != 1 || !results[0].Passed {
 			t.Fatalf("attempt %d: paths=%v results=%+v err=%v", attempt, paths, results, err)
@@ -52,7 +51,7 @@ func TestWriteTranscriptsBindsRunToCandidateAndRedacts(t *testing.T) {
 		first = paths[0]
 	}
 	doc := ParseLedger(mustRead(t, ledgerPath))
-	results := RunGates(context.Background(), project, ledgerPath, doc, approved, false, 10*time.Second, &RunOptions{TranscriptWork: work})
+	results := RunGates(t.Context(), project, ledgerPath, doc, approved, false, 10*time.Second, &RunOptions{TranscriptWork: work})
 	if results[0].Ran || !results[0].Reused || !results[0].Passed {
 		t.Fatalf("redacted definition and output must retain reusable identity: %+v", results)
 	}
@@ -88,7 +87,7 @@ func writeTranscriptPlan(t *testing.T, work string, checks ...string) {
 func transcriptPath(t *testing.T, output string, index int) string {
 	t.Helper()
 	var paths []string
-	for _, line := range strings.Split(output, "\n") {
+	for line := range strings.SplitSeq(output, "\n") {
 		if path, ok := strings.CutPrefix(line, "transcript: "); ok {
 			paths = append(paths, path)
 		}

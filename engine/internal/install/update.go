@@ -1,6 +1,7 @@
 package install
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"os"
@@ -21,10 +22,7 @@ func runUpdate(opts Options) error {
 	if !exists(mf) {
 		return fmt.Errorf("no DevRites install found at %s (missing %s)", target, ManifestName)
 	}
-	installed := manifestHeader(mf, "devrites-version")
-	if installed == "" {
-		installed = "unknown"
-	}
+	installed := cmp.Or(manifestHeader(mf, "devrites-version"), "unknown")
 	if opts.SourceDir == "" {
 		if opts.PayloadDir != "" {
 			return fmt.Errorf("local update with --payload-dir also requires --source-dir")
@@ -111,10 +109,7 @@ var (
 )
 
 func runRemoteUpdate(opts Options, target, installed string) error {
-	repository := os.Getenv("DEVRITES_REPO")
-	if repository == "" {
-		repository = release.DefaultRepository
-	}
+	repository := cmp.Or(os.Getenv("DEVRITES_REPO"), release.DefaultRepository)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	tag, err := resolveLatestRelease(ctx, repository)

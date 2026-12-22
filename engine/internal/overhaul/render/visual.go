@@ -1,11 +1,12 @@
 package render
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"maps"
 	"math/big"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/devrites/devrites/internal/overhaul/ovio"
@@ -220,10 +221,7 @@ func (v view) summaryBlock(b *built, summary string, decide bool) string {
 	fmt.Fprintf(&w, `<p role="status"><strong>%s</strong></p>`, esc(summary))
 
 	q, qf := scoreFor(cur, "global"), floorFor(cur, "global")
-	text := verdictText[verdict]
-	if text == "" {
-		text = verdict
-	}
+	text := cmp.Or(verdictText[verdict], verdict)
 	w.WriteString(`<div class="answer"><div class="score">`)
 	fmt.Fprintf(&w, `<h1 class="verdict %s">%s</h1>`, tone(verdict), esc(v.redact(text)))
 	if q != nil {
@@ -292,10 +290,7 @@ func (v view) summaryBlock(b *built, summary string, decide bool) string {
 	} else if len(open) > 0 {
 		w.WriteString(`<h2>What blocks readiness</h2><ul class="gates">`)
 		for _, g := range open {
-			name := gateText[g]
-			if name == "" {
-				name = g
-			}
+			name := cmp.Or(gateText[g], g)
 			if g == "G-MANDATORY" {
 				if n := len(ovio.List(cur["mandatory_failures"])); n > 0 {
 					name += fmt.Sprintf(" (%d)", n)
@@ -380,7 +375,7 @@ func (v view) severityStrip(b *built) string {
 	}
 	var segs [][3]any
 	var keys [][2]string
-	for _, s := range append(append([]string(nil), sevOrder...), "none") {
+	for _, s := range append(slices.Clone(sevOrder), "none") {
 		if n[s] == 0 {
 			continue
 		}
@@ -402,15 +397,17 @@ func (v view) gapMap(b *built) string {
 	if len(doms) == 0 {
 		return ""
 	}
-	sort.SliceStable(doms, func(i, j int) bool {
-		a, c := scoreFor(cur, "domain "+doms[i]), scoreFor(cur, "domain "+doms[j])
+	slices.SortStableFunc(doms, func(x, y string) int {
+		a, c := scoreFor(cur, "domain "+x), scoreFor(cur, "domain "+y)
 		switch {
+		case a == nil && c == nil:
+			return 0
 		case a == nil:
-			return false
+			return 1
 		case c == nil:
-			return true
+			return -1
 		}
-		return a.Cmp(c) < 0
+		return a.Cmp(c)
 	})
 	lanes := sortedKeys(ovio.Obj(cur["lanes"]))
 	var w strings.Builder
@@ -485,7 +482,7 @@ func (v view) controlLoss(b *built) string {
 		return ""
 	}
 	lost := func(a *agg) float64 { return (a.fail + a.unk) / (a.pass + a.fail + a.unk) }
-	sort.SliceStable(order, func(i, j int) bool { return lost(by[order[i]]) > lost(by[order[j]]) })
+	slices.SortStableFunc(order, func(a, b string) int { return cmp.Compare(lost(by[b]), lost(by[a])) })
 	var w strings.Builder
 	w.WriteString(`<section id="losses"><h2>Where the score is lost</h2><p class="lede">Each domain's control weight, split by result. Red and grey are the points still missing.</p><ul class="rows">`)
 	for _, d := range order {
@@ -547,11 +544,8 @@ func (v view) hotspots(b *built) string {
 	for _, s := range by {
 		spots = append(spots, s)
 	}
-	sort.Slice(spots, func(i, j int) bool {
-		if spots[i].score != spots[j].score {
-			return spots[i].score > spots[j].score
-		}
-		return spots[i].name < spots[j].name
+	slices.SortFunc(spots, func(a, b *spot) int {
+		return cmp.Or(cmp.Compare(b.score, a.score), cmp.Compare(a.name, b.name))
 	})
 	const top = 10
 	if len(spots) > top {
@@ -573,7 +567,7 @@ func (v view) hotspots(b *built) string {
 	for _, s := range spots {
 		var segs [][3]any
 		var parts []string
-		for _, k := range append(append([]string(nil), sevOrder...), "none") {
+		for _, k := range append(slices.Clone(sevOrder), "none") {
 			if s.n[k] > 0 {
 				segs = append(segs, [3]any{"s-" + k, float64(s.n[k]), fmt.Sprintf("%s %d", sevLabel[k], s.n[k])})
 				parts = append(parts, fmt.Sprintf("%s %d", sevLabel[k], s.n[k]))
@@ -629,7 +623,7 @@ func (v view) planView(b *built, s section) string {
 	}
 	if len(total) > 0 {
 		w.WriteString(`<p class="lede">Confirmed findings this plan repairs, by severity.</p><ul class="rows">`)
-		for _, k := range append(append([]string(nil), sevOrder...), "none") {
+		for _, k := range append(slices.Clone(sevOrder), "none") {
 			if total[k] == 0 {
 				continue
 			}

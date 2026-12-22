@@ -1,6 +1,7 @@
 package parallel
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -51,7 +52,7 @@ type Lease struct {
 	PendingLanding      *landing     `json:"pending_landing,omitempty"`
 	LastLanding         *landing     `json:"last_landing,omitempty"`
 	N                   int          `json:"n"`
-	Capacity            int          `json:"capacity,omitempty"`
+	Capacity            int          `json:"capacity,omitzero"`
 	Status              string       `json:"status"`
 	ControlPIDOrSession string       `json:"control_pid_or_session"`
 	Slices              []LeaseSlice `json:"slices"`
@@ -320,10 +321,7 @@ func EmitLeaseMarkdown(lease *Lease) (string, error) {
 		if sl.BaseSHA != "" {
 			fmt.Fprintf(&b, "    base_sha: %s\n", yamlQuote(sl.BaseSHA))
 		}
-		status := sl.WrightStatus
-		if status == "" {
-			status = WrightPending
-		}
+		status := cmp.Or(sl.WrightStatus, WrightPending)
 		fmt.Fprintf(&b, "    wright_status: %s\n", yamlQuote(status))
 		if sl.TransferCommit != "" {
 			fmt.Fprintf(&b, "    transfer_commit: %s\n", yamlQuote(sl.TransferCommit))

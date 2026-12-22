@@ -88,7 +88,7 @@ func addExclude(top string) error {
 	}
 	// #nosec G304 -- exclude file inside the repo's own resolved git dir
 	if data, err := os.ReadFile(path); err == nil {
-		for _, l := range strings.Split(string(data), "\n") {
+		for l := range strings.SplitSeq(string(data), "\n") {
 			if strings.TrimSpace(l) == excludeLine {
 				return nil
 			}
@@ -114,15 +114,13 @@ func gitIgnores(top, rel string) (bool, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), gitTimeout)
 	defer cancel()
 	err := gitCmd(ctx, top, "check-ignore", "-q", "--no-index", rel).Run()
-	var ee *exec.ExitError
-	switch {
-	case err == nil:
+	if err == nil {
 		return true, nil
-	case errors.As(err, &ee) && ee.ExitCode() == 1:
-		return false, nil
-	default:
-		return false, fmt.Errorf("git check-ignore: %v", err)
 	}
+	if ee, ok := errors.AsType[*exec.ExitError](err); ok && ee.ExitCode() == 1 {
+		return false, nil
+	}
+	return false, fmt.Errorf("git check-ignore: %v", err)
 }
 
 func gitText(dir string, args ...string) (string, error) {

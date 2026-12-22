@@ -102,7 +102,7 @@ func TestAuditDispatchRejectsTamperedPacketContext(t *testing.T) {
 					t.Fatal(err)
 				}
 				if damage == "body-and-sidecar" {
-					if err := os.WriteFile(path+".sha256", []byte(fmt.Sprintf("%x\n", sha256.Sum256(body))), 0o600); err != nil {
+					if err := os.WriteFile(path+".sha256", fmt.Appendf(nil, "%x\n", sha256.Sum256(body)), 0o600); err != nil {
 						t.Fatal(err)
 					}
 				}
@@ -350,7 +350,7 @@ func TestAuditGeneratedContextBindingAcrossPhasesAndLanes(t *testing.T) {
 				}
 				// Relative, absolute and workspace-local names bind the same retained leaf.
 				for _, alias := range []string{filepath.ToSlash(ref), filepath.ToSlash(bound), "packets/" + filepath.Base(bound)} {
-					raw := []byte(fmt.Sprintf("Read first:\n- %s\ncontext %x packets/%s\n", alias, sha256.Sum256([]byte(expected)), filepath.Base(bound)))
+					raw := fmt.Appendf(nil, "Read first:\n- %s\ncontext %x packets/%s\n", alias, sha256.Sum256([]byte(expected)), filepath.Base(bound))
 					if err := lintPacketContexts(root, "feature", raw); err != nil {
 						t.Fatalf("selected workspace context alias %q: %v", alias, err)
 					}
@@ -581,7 +581,7 @@ func TestAuditPacketContextRejectsForeignAndEscapingNamespaces(t *testing.T) {
 	}
 	for _, ref := range refs {
 		t.Run(ref, func(t *testing.T) {
-			raw := []byte(fmt.Sprintf("Read first:\n- %s\ncontext %x %s\n", ref, sha256.Sum256([]byte(body)), ref))
+			raw := fmt.Appendf(nil, "Read first:\n- %s\ncontext %x %s\n", ref, sha256.Sum256([]byte(body)), ref)
 			if err := lintPacketContexts(root, "feature", raw); err == nil {
 				t.Fatalf("unsafe or foreign context %q accepted", ref)
 			}
@@ -604,7 +604,7 @@ func TestAuditExternalOverrideRejectsForeignContextAuthority(t *testing.T) {
 	selected := filepath.Join(workspace, "ctx", "selected.bundle.md")
 	writeFile(t, selected, body)
 	alias := filepath.ToSlash(filepath.Join(root, "work", "feature", "ctx", filepath.Base(selected)))
-	selectedPacket := []byte(fmt.Sprintf("Read first:\n- %s\ncontext %x ctx/%s\n", alias, sha256.Sum256([]byte(body)), filepath.Base(selected)))
+	selectedPacket := fmt.Appendf(nil, "Read first:\n- %s\ncontext %x ctx/%s\n", alias, sha256.Sum256([]byte(body)), filepath.Base(selected))
 	if err := lintPacketContexts(root, "feature", selectedPacket); err != nil {
 		t.Fatalf("selected workspace absolute alias refused: %v", err)
 	}
@@ -622,7 +622,7 @@ func TestAuditExternalOverrideRejectsForeignContextAuthority(t *testing.T) {
 	}
 	for _, ref := range refs {
 		t.Run(ref, func(t *testing.T) {
-			raw := []byte(fmt.Sprintf("Read first:\n- %s\ncontext %x %s\n", ref, sha256.Sum256([]byte(body)), ref))
+			raw := fmt.Appendf(nil, "Read first:\n- %s\ncontext %x %s\n", ref, sha256.Sum256([]byte(body)), ref)
 			if err := lintPacketContexts(root, "feature", raw); err == nil {
 				t.Fatalf("foreign override context %q accepted", ref)
 			}

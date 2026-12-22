@@ -3,6 +3,7 @@ package release
 
 import (
 	"archive/tar"
+	"cmp"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
@@ -124,12 +125,12 @@ func validTag(tag string) bool {
 	if !tagPattern.MatchString(tag) {
 		return false
 	}
-	version := strings.SplitN(strings.TrimPrefix(tag, "v"), "+", 2)[0]
+	version, _, _ := strings.Cut(strings.TrimPrefix(tag, "v"), "+")
 	_, prerelease, found := strings.Cut(version, "-")
 	if !found {
 		return true
 	}
-	for _, identifier := range strings.Split(prerelease, ".") {
+	for identifier := range strings.SplitSeq(prerelease, ".") {
 		if len(identifier) > 1 && identifier[0] == '0' {
 			numeric := true
 			for _, char := range identifier {
@@ -319,10 +320,7 @@ func (out *credentialOutput) Write(p []byte) (int, error) {
 
 // githubToken follows gh's environment precedence without requiring gh to be installed.
 func githubToken(ctx context.Context) (string, error) {
-	token := os.Getenv("GH_TOKEN")
-	if token == "" {
-		token = os.Getenv("GITHUB_TOKEN")
-	}
+	token := cmp.Or(os.Getenv("GH_TOKEN"), os.Getenv("GITHUB_TOKEN"))
 	if token == "" {
 		lookupCtx, cancel := context.WithTimeout(ctx, 3*time.Second)
 		defer cancel()

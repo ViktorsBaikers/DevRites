@@ -141,8 +141,8 @@ func verifyAnchorCandidate(project, wave, manifest string, worker bool) (*anchor
 	base := strings.TrimPrefix(lines[1], "base ")
 	head := ""
 	i := 2
-	if strings.HasPrefix(lines[i], "head ") {
-		head = strings.TrimPrefix(lines[i], "head ")
+	if after, ok := strings.CutPrefix(lines[i], "head "); ok {
+		head = after
 		i++
 	}
 	if worker != (head != "") {

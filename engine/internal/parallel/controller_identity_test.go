@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -80,7 +81,7 @@ func TestControllerLeaseRefusesOverlappingActiveReservations(t *testing.T) {
 		t.Fatalf("valid reservations refused: controller=%q lease=%+v err=%v", controller, lease, err)
 	}
 	lease := readLeaseT(t, repo)
-	lease.Slices[1].Paths = append([]string(nil), lease.Slices[0].Paths...)
+	lease.Slices[1].Paths = slices.Clone(lease.Slices[0].Paths)
 	path, err := LeasePath(repo, rollSlug)
 	if err != nil {
 		t.Fatal(err)

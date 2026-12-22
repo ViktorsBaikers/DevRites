@@ -113,7 +113,7 @@ func waitForAuthorityLock(t *testing.T, entrypoint string, done <-chan int) {
 			stacks = make([]byte, len(stacks)*2)
 			continue
 		}
-		for _, stack := range strings.Split(string(stacks[:n]), "\n\n") {
+		for stack := range strings.SplitSeq(string(stacks[:n]), "\n\n") {
 			if strings.Contains(stack, "lib."+entrypoint+"(") && strings.Contains(stack, "parallel.WithControlLock(") && strings.Contains(stack, "state.lockOpened(") {
 				return
 			}

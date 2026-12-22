@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"regexp"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -129,7 +129,7 @@ func BudgetGatedArtifacts() []ArtifactPath {
 			names = append(names, ArtifactPath(name))
 		}
 	}
-	sort.Slice(names, func(i, j int) bool { return names[i] < names[j] })
+	slices.Sort(names)
 	return names
 }
 
@@ -198,7 +198,7 @@ func BudgetOverrideLines(raw []byte) int {
 	if err != nil {
 		return 0
 	}
-	for _, line := range strings.Split(string(structural), "\n") {
+	for line := range strings.SplitSeq(string(structural), "\n") {
 		value, ok := strings.CutPrefix(strings.TrimSpace(line), "Budget override:")
 		if !ok {
 			continue

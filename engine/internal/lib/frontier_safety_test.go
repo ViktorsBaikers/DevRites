@@ -2,6 +2,7 @@ package lib
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -108,10 +109,7 @@ func TestFrontierContradictoryStatusCannotInvokeBuild(t *testing.T) {
 
 func TestFrontierPendingDispatchRequiresHostTerminal(t *testing.T) {
 	for _, reason := range []string{"", "writer termination unknown", "host confirmed terminal"} {
-		name := reason
-		if name == "" {
-			name = "sealed writer with slice IDs only"
-		}
+		name := cmp.Or(reason, "sealed writer with slice IDs only")
 		t.Run(name, func(t *testing.T) {
 			root := filepath.Join(t.TempDir(), ".devrites")
 			poolWorkspace(t, root, "parent", "", poolSlice("SLICE-001", "src/parent.go", ""))

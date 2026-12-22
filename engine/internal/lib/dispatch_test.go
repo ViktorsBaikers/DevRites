@@ -281,7 +281,7 @@ func TestDispatchReviewerWaveSlice(t *testing.T) {
 	if code, out := open("b1", "--slice", "slice-1"); code != 2 || !strings.Contains(out, "not a SLICE-### id") {
 		t.Fatalf("bad slice id: code=%d\n%s", code, out)
 	}
-	for i := 0; i < wrightRoundsPerReview+1; i++ {
+	for i := range wrightRoundsPerReview + 1 {
 		if code, out := open("c"+string(rune('0'+i)), "--slice", "SLICE-001"); code != 0 || strings.Contains(out, "round") {
 			t.Fatalf("reviewer wave %d must open uncapped: code=%d\n%s", i, code, out)
 		}
@@ -344,7 +344,7 @@ func TestReviewerTemplatesLeadWithStrictHead(t *testing.T) {
 				t.Fatalf("%s: template block %d must open with Outcome: then Counts:, got %q", path, i/2+1, lines[:min(3, len(lines))])
 			}
 			var keys []string
-			for _, field := range strings.Fields(strings.TrimPrefix(lines[2], "Counts: ")) {
+			for field := range strings.FieldsSeq(strings.TrimPrefix(lines[2], "Counts: ")) {
 				m := countKey.FindStringSubmatch(field)
 				if m == nil {
 					t.Fatalf("%s: Counts entry %q is not key=<n>", path, field)

@@ -3,6 +3,7 @@ package release
 import (
 	"context"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -52,7 +53,7 @@ func TestMain(m *testing.M) {
 			os.Exit(91)
 		}
 		var input [1]byte
-		if n, err := os.Stdin.Read(input[:]); n != 0 || err != io.EOF {
+		if n, err := os.Stdin.Read(input[:]); n != 0 || !errors.Is(err, io.EOF) {
 			os.Exit(92)
 		}
 		switch mode {
@@ -165,7 +166,7 @@ func TestLatestCredentialPrecedence(t *testing.T) {
 			})
 			t.Setenv("GH_TOKEN", tc.ghToken)
 			t.Setenv("GITHUB_TOKEN", tc.githubToken)
-			if tag, err := Latest(context.Background(), "owner/repo"); err != nil || tag != "v7.3.3" {
+			if tag, err := Latest(t.Context(), "owner/repo"); err != nil || tag != "v7.3.3" {
 				t.Fatalf("Latest = %q, %v", tag, err)
 			}
 			if calls != 1 {
@@ -199,7 +200,7 @@ func TestLatestHeadlessGHCredential(t *testing.T) {
 				return authResponse(req, http.StatusOK, `{"tag_name":"v7.3.3"}`), nil
 			})
 			fakeAuthCLI(t, dir, tc.mode)
-			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 			defer cancel()
 			start := time.Now()
 			if tag, err := Latest(ctx, "owner/repo"); err != nil || tag != "v7.3.3" {
@@ -228,7 +229,7 @@ func TestLatestEnvironmentSkipsGH(t *testing.T) {
 			t.Setenv("AUTH_TEST_MARKER", marker)
 			fakeAuthCLI(t, dir, "marker")
 			t.Setenv(name, "env-token")
-			if _, err := Latest(context.Background(), "owner/repo"); err != nil {
+			if _, err := Latest(t.Context(), "owner/repo"); err != nil {
 				t.Fatal(err)
 			}
 			if _, err := os.Stat(marker); !os.IsNotExist(err) {
@@ -245,7 +246,7 @@ func TestLatestInvalidCredentialDoesNotFallBack(t *testing.T) {
 	})
 	t.Setenv("GH_TOKEN", "private-token\nheader-injection")
 	t.Setenv("GITHUB_TOKEN", "otherwise-valid")
-	_, err := Latest(context.Background(), "owner/repo")
+	_, err := Latest(t.Context(), "owner/repo")
 	if err == nil || !strings.Contains(err.Error(), "invalid GitHub credential") || strings.Contains(err.Error(), "private-token") {
 		t.Fatalf("unsafe or missing credential error: %v", err)
 	}
@@ -281,7 +282,7 @@ func TestLatestAuthDiagnostics(t *testing.T) {
 				return resp, nil
 			})
 			t.Setenv("GH_TOKEN", "private-token")
-			_, err := Latest(context.Background(), "owner/repo")
+			_, err := Latest(t.Context(), "owner/repo")
 			if err == nil {
 				t.Fatal("expected HTTP error")
 			}
@@ -334,7 +335,7 @@ func TestGitHubCredentialOrigin(t *testing.T) {
 			})
 			t.Setenv("GH_TOKEN", "private-token")
 			apiBaseURL = tc.origin
-			_, err = Latest(context.Background(), "owner/repo")
+			_, err = Latest(t.Context(), "owner/repo")
 			if tc.origin == "http://api.github.com" {
 				if err == nil {
 					t.Fatal("non-loopback HTTP accepted")
@@ -383,7 +384,7 @@ func TestLatestRedirectCredentials(t *testing.T) {
 				return authResponse(req, http.StatusOK, `{"tag_name":"v7.3.3"}`), nil
 			})
 			t.Setenv("GH_TOKEN", "private-token")
-			_, err := Latest(context.Background(), "owner/repo")
+			_, err := Latest(t.Context(), "owner/repo")
 			if (err != nil) != tc.blocked {
 				t.Fatalf("redirect error = %v; blocked = %t", err, tc.blocked)
 			}
@@ -419,7 +420,7 @@ func TestDownloadsNeverUseGitHubCredential(t *testing.T) {
 				return authResponse(req, http.StatusOK, body), nil
 			})
 			t.Setenv("GH_TOKEN", "private-token")
-			if err := downloadVerified(context.Background(), origin+"/asset", filepath.Join(t.TempDir(), "asset"), "asset", 0o600); err != nil {
+			if err := downloadVerified(t.Context(), origin+"/asset", filepath.Join(t.TempDir(), "asset"), "asset", 0o600); err != nil {
 				t.Fatal(err)
 			}
 			if calls != 4 {
@@ -435,7 +436,7 @@ func TestGHCredentialHonorsCallerCancellation(t *testing.T) {
 		return nil, nil
 	})
 	fakeAuthCLI(t, dir, "timeout")
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Millisecond)
 	defer cancel()
 	_, err := Latest(ctx, "owner/repo")
 	if err == nil || !strings.Contains(err.Error(), context.DeadlineExceeded.Error()) {

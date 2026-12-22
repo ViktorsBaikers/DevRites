@@ -111,8 +111,7 @@ func runGitCommandIO(dir string, env []string, input []byte, stdout io.Writer, a
 		return output.Bytes(), nil
 	}
 	code := -1
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) {
+	if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
 		code = exitErr.ExitCode()
 	}
 	if ctx.Err() != nil {
@@ -141,7 +140,7 @@ func gitDiffNames(gitRoot string, refs ...string) ([]string, error) {
 		return nil, err
 	}
 	var paths []string
-	for _, path := range strings.Split(string(out), "\x00") {
+	for path := range strings.SplitSeq(string(out), "\x00") {
 		if path != "" {
 			paths = append(paths, path)
 		}

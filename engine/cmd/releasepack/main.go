@@ -3,6 +3,7 @@ package main
 
 import (
 	"archive/tar"
+	"cmp"
 	"compress/gzip"
 	"errors"
 	"flag"
@@ -13,7 +14,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -176,9 +177,7 @@ func collectEntries(root *os.Root, prefix string) ([]archiveEntry, error) {
 	if err != nil {
 		return nil, fmt.Errorf("collect release payload: %w", err)
 	}
-	sort.Slice(entries, func(i, j int) bool {
-		return entries[i].archiveName < entries[j].archiveName
-	})
+	slices.SortFunc(entries, func(a, b archiveEntry) int { return cmp.Compare(a.archiveName, b.archiveName) })
 	return entries, nil
 }
 

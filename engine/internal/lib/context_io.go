@@ -111,7 +111,7 @@ func contextParents(dir, rel string) error {
 	if parent == "." {
 		return nil
 	}
-	for _, part := range strings.Split(parent, string(filepath.Separator)) {
+	for part := range strings.SplitSeq(parent, string(filepath.Separator)) {
 		dir = filepath.Join(dir, part)
 		info, err := os.Lstat(dir)
 		if os.IsNotExist(err) {
@@ -165,7 +165,7 @@ func publishContext(featureDir string, opts contextOpts, body []byte) (out strin
 	if err := ws.MkdirAll(filepath.Dir(rel), 0o755); err != nil {
 		return out, false, err
 	}
-	digest := []byte(fmt.Sprintf("%x\n", sha256.Sum256(body)))
+	digest := fmt.Appendf(nil, "%x\n", sha256.Sum256(body))
 	// Check both destinations before publishing either; never follow a leaf link.
 	matches := true
 	for _, entry := range []struct {

@@ -1449,7 +1449,7 @@ func testSource(t *testing.T, version string) string {
 func manifestEntries(t *testing.T, manifest string) []string {
 	t.Helper()
 	var out []string
-	for _, line := range strings.Split(testutil.ReadFile(t, manifest), "\n") {
+	for line := range strings.SplitSeq(testutil.ReadFile(t, manifest), "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
@@ -1460,21 +1460,16 @@ func manifestEntries(t *testing.T, manifest string) []string {
 }
 
 func slicesContains(haystack []string, needle string) bool {
-	for _, s := range haystack {
-		if s == needle {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(haystack, needle)
 }
 
 func summaryCount(out, key string) (int, error) {
-	for _, line := range strings.Split(out, "\n") {
-		i := strings.Index(line, key)
-		if i < 0 {
+	for line := range strings.SplitSeq(out, "\n") {
+		_, after, ok := strings.Cut(line, key)
+		if !ok {
 			continue
 		}
-		fields := strings.Fields(line[i+len(key):])
+		fields := strings.Fields(after)
 		if len(fields) == 0 {
 			continue
 		}
@@ -1880,7 +1875,7 @@ func TestInstallRejectedMergeWritesNothing(t *testing.T) {
 func tomlKeyPaths(data string) map[string]string {
 	out := map[string]string{}
 	table := ""
-	for _, line := range strings.Split(data, "\n") {
+	for line := range strings.SplitSeq(data, "\n") {
 		line = strings.TrimSpace(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue

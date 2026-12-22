@@ -2,6 +2,7 @@ package gate
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/devrites/devrites/internal/acceptance"
 	"github.com/devrites/devrites/internal/state"
@@ -18,13 +19,7 @@ const maxGateLedgerProblems = 8
 // reports structure only; whether a manual gate's evidence is honest stays
 // with the Prove/Seal reviewers.
 func gateLedgerProblems(observation *state.WorkspaceObservation, policy state.PhasePolicy) []string {
-	required := false
-	for _, artifact := range policy.RequiredArtifacts {
-		if artifact == state.ArtifactPath(acceptance.GatesFile) {
-			required = true
-			break
-		}
-	}
+	required := slices.Contains(policy.RequiredArtifacts, state.ArtifactPath(acceptance.GatesFile))
 	if !required {
 		return nil
 	}

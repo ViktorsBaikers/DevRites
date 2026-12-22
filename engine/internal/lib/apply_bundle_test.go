@@ -511,8 +511,8 @@ func TestWriteBundleTargetsReportsRollbackRemoveFailure(t *testing.T) {
 		!strings.Contains(err.Error(), "rollback failing.md") || strings.Contains(err.Error(), "files restored") {
 		t.Fatalf("unexpected write error: %v", err)
 	}
-	var removeErr *os.PathError
-	if !errors.As(err, &removeErr) || filepath.Base(removeErr.Path) != "failing.md" {
+	removeErr, ok := errors.AsType[*os.PathError](err)
+	if !ok || filepath.Base(removeErr.Path) != "failing.md" {
 		t.Fatalf("missing removal failure: %v", err)
 	}
 	if _, err := ws.Lstat("earlier.md"); !errors.Is(err, fs.ErrNotExist) {

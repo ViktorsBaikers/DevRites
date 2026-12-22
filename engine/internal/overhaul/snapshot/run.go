@@ -15,13 +15,13 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
 	"reflect"
 	"slices"
-	"sort"
 	"strings"
 	"syscall"
 	"time"
@@ -103,7 +103,7 @@ func dispatch(a []string, stdout io.Writer) (int, error) {
 			if err != nil {
 				return 2, err
 			}
-			for _, ln := range strings.Split(string(b), "\n") {
+			for ln := range strings.SplitSeq(string(b), "\n") {
 				if ln = strings.TrimSpace(ln); ln != "" {
 					agent[ln] = true
 				}
@@ -179,7 +179,7 @@ func gitToFile(dst, root string, args ...string) error {
 
 func split0(b []byte) []string {
 	var out []string
-	for _, s := range strings.Split(string(b), "\x00") {
+	for s := range strings.SplitSeq(string(b), "\x00") {
 		if s != "" {
 			out = append(out, s)
 		}
@@ -202,7 +202,7 @@ func files(root string) (tracked, untracked []string, err error) {
 		return nil, nil, err
 	}
 	tracked = withoutRunArea(split0(t))
-	sort.Strings(tracked)
+	slices.Sort(tracked)
 	tracked = compact(tracked)
 	seen := map[string]bool{}
 	for _, p := range tracked {
@@ -214,7 +214,7 @@ func files(root string) (tracked, untracked []string, err error) {
 			untracked = append(untracked, p)
 		}
 	}
-	sort.Strings(untracked)
+	slices.Sort(untracked)
 	return tracked, untracked, nil
 }
 
@@ -317,7 +317,7 @@ func holdsKey(p string) (bool, error) {
 				return true, nil
 			}
 		}
-		if err == io.EOF {
+		if errors.Is(err, io.EOF) {
 			return false, nil
 		}
 		if err != nil {
@@ -376,11 +376,7 @@ var indexDigest = func(root string) (string, error) {
 
 // fingerprint is sha256 over sorted "path\0sha\0octal-mode\n" lines.
 func fingerprint(st map[string]*entry) string {
-	paths := make([]string, 0, len(st))
-	for p := range st {
-		paths = append(paths, p)
-	}
-	sort.Strings(paths)
+	paths := slices.Sorted(maps.Keys(st))
 	var buf bytes.Buffer
 	for _, p := range paths {
 		fmt.Fprintf(&buf, "%s\x00%s\x00%o\n", p, st[p].SHA256, st[p].Mode)
@@ -435,7 +431,7 @@ func capture(root, out string, stdout io.Writer) error {
 	for p := range subs {
 		gitlinks = append(gitlinks, p)
 	}
-	sort.Strings(gitlinks)
+	slices.Sort(gitlinks)
 
 	if err := os.MkdirAll(filepath.Join(out, "tree"), 0o700); err != nil {
 		return err
@@ -513,7 +509,7 @@ func capture(root, out string, stdout io.Writer) error {
 			withheld = append(withheld, p)
 		}
 	}
-	sort.Strings(withheld)
+	slices.Sort(withheld)
 	b, err := json.Marshal(struct {
 		Snapshot    string   `json:"snapshot"`
 		Fingerprint string   `json:"fingerprint"`
@@ -606,8 +602,8 @@ func verify(root, out string, agent map[string]bool, stdout io.Writer) (int, err
 			report.User = append(report.User, p)
 		}
 	}
-	sort.Strings(report.Agent)
-	sort.Strings(report.User)
+	slices.Sort(report.Agent)
+	slices.Sort(report.User)
 	idx, err := indexDigest(root)
 	if err != nil {
 		return 2, err
@@ -644,11 +640,7 @@ func delta(beforePath, root string, stdout io.Writer) error {
 	for p := range st {
 		union[p] = true
 	}
-	paths := make([]string, 0, len(union))
-	for p := range union {
-		paths = append(paths, p)
-	}
-	sort.Strings(paths)
+	paths := slices.Sorted(maps.Keys(union))
 	missing := []any{"deleted", float64(0)}
 	for _, p := range paths {
 		was, ok := old[p]

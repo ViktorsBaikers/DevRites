@@ -1,11 +1,14 @@
 package lib
 
 import (
+	"cmp"
+	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -157,7 +160,7 @@ func frontierScan(root string) (map[string]*frontierWorkspace, error) {
 		}
 		entries, err := f.ReadDir(frontierWorkspaceLimit + 1)
 		_ = f.Close()
-		if err != nil && err != io.EOF {
+		if err != nil && !errors.Is(err, io.EOF) {
 			return nil, err
 		}
 		if len(entries)+len(nodes) > frontierWorkspaceLimit {
@@ -250,7 +253,7 @@ func frontierRecoverSource(nodes map[string]*frontierWorkspace) (string, error) 
 		names = append(names, name)
 		hasChild[n.parent] = true
 	}
-	sort.Strings(names)
+	slices.Sort(names)
 	owners := map[string]string{}
 	depths := map[string]int{}
 	ambiguous := map[string]bool{}
@@ -269,8 +272,7 @@ func frontierRecoverSource(nodes map[string]*frontierWorkspace) (string, error) 
 		}
 		anchor := chain[len(chain)-1]
 		if len(chain) > 1 || hasChild[name] || n.hasPosition && n.hasRemaining {
-			for i := len(chain) - 1; i >= 0; i-- {
-				member := chain[i]
+			for i, member := range slices.Backward(chain) {
 				if nodes[member].location != "live" {
 					continue
 				}
@@ -601,10 +603,7 @@ func FrontierLines(root, slug string) ([]string, error) {
 	if mode {
 		filtered := candidates[:0]
 		for _, candidate := range candidates {
-			workspace := candidate.Workspace
-			if workspace == "" {
-				workspace = controller
-			}
+			workspace := cmp.Or(candidate.Workspace, controller)
 			if workspace != slug {
 				if reason := frontierSerialReason(records, slug, workspace, candidate.ID); reason != "" {
 					lines = append(lines, "frontier-serial: "+workspace+"/"+candidate.ID+" — "+reason+"; ordered handoff retained")
@@ -696,7 +695,7 @@ func frontierPolicy(root string) (bool, int, error) {
 	}
 	seen := map[string]bool{}
 	allow := true
-	for _, line := range strings.Split(string(raw), "\n") {
+	for line := range strings.SplitSeq(string(raw), "\n") {
 		key, value, ok := strings.Cut(strings.TrimSpace(line), ":")
 		key, value = strings.TrimSpace(key), strings.TrimSpace(value)
 		if !ok || key != "continue_sequence" && key != "max_parallel" {
@@ -769,10 +768,8 @@ func commandWithWorkspace(cmd, slug string) string {
 	if slug == "" {
 		return cmd
 	}
-	for _, field := range strings.Fields(cmd) {
-		if field == slug {
-			return cmd
-		}
+	if slices.Contains(strings.Fields(cmd), slug) {
+		return cmd
 	}
 	return cmd + " " + slug
 }
@@ -1008,9 +1005,7 @@ func frontierRoadmap(nodes map[string]*frontierWorkspace, ordered []string) (map
 						}
 					}
 				}
-				for n, target := range table {
-					result[n] = target
-				}
+				maps.Copy(result, table)
 			}
 		}
 	}

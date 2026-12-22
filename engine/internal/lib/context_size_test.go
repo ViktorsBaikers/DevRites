@@ -22,10 +22,10 @@ const bundleSizesGolden = "testdata/composed-bundle-sizes.json"
 // skills that declare no dispatch role record Floor (always only) instead.
 type composedBundleSize struct {
 	Root        int    `json:"root"`
-	Floor       int    `json:"floor,omitempty"`
+	Floor       int    `json:"floor,omitzero"`
 	Role        string `json:"role,omitempty"`
-	RoleFloor   int    `json:"roleFloor,omitempty"`
-	RoleCeiling int    `json:"roleCeiling,omitempty"`
+	RoleFloor   int    `json:"roleFloor,omitzero"`
+	RoleCeiling int    `json:"roleCeiling,omitzero"`
 }
 
 var bundleBytesRE = regexp.MustCompile(`\d+ sources, (\d+) bytes`)

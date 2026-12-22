@@ -843,17 +843,15 @@ func TestConcurrentCreateSingleWinner(t *testing.T) {
 	var wg sync.WaitGroup
 	errs := make(chan error, 2)
 	wins := make(chan *Lease, 2)
-	for i := 0; i < 2; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+	for range 2 {
+		wg.Go(func() {
 			lease, err := Create(opts)
 			if err != nil {
 				errs <- err
 				return
 			}
 			wins <- lease
-		}()
+		})
 	}
 	wg.Wait()
 	close(errs)

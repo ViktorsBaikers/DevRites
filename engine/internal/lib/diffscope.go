@@ -1,6 +1,7 @@
 package lib
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -10,7 +11,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/devrites/devrites/internal/devritespaths"
@@ -129,7 +130,7 @@ func parseDiffScopeArgs(root string, args []string, stderr io.Writer) (diffScope
 			opts.phase = argAt(args, i+1)
 			i++
 		case "--allow":
-			for _, entry := range strings.Split(argAt(args, i+1), ",") {
+			for entry := range strings.SplitSeq(argAt(args, i+1), ",") {
 				if entry = strings.TrimSpace(entry); entry != "" {
 					opts.allow = append(opts.allow, entry)
 				}
@@ -192,7 +193,7 @@ func parseDiffScopeArgs(root string, args []string, stderr io.Writer) (diffScope
 			fmt.Fprintf(stderr, "diff-scope: allow-file %s: %v\n", file, err)
 			return opts, 2
 		}
-		for _, line := range strings.Split(string(data), "\n") {
+		for line := range strings.SplitSeq(string(data), "\n") {
 			line = strings.TrimSpace(line)
 			if line == "" || strings.HasPrefix(line, "#") {
 				continue
@@ -324,7 +325,7 @@ func printViolations(w io.Writer, violations []string, verbose bool) {
 		}
 		groups[key] = append(groups[key], path)
 	}
-	sort.SliceStable(keys, func(i, j int) bool { return len(groups[keys[i]]) > len(groups[keys[j]]) })
+	slices.SortStableFunc(keys, func(a, b string) int { return cmp.Compare(len(groups[b]), len(groups[a])) })
 	fmt.Fprintf(w, "diff-scope: BLOCKED: %d path(s) outside allowlist in %d group(s) (--verbose lists every path)\n", len(violations), len(keys))
 	for i, key := range keys {
 		if i == diffScopeListMax {

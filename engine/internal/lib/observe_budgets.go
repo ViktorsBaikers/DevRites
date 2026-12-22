@@ -1,9 +1,10 @@
 package lib
 
 import (
+	"cmp"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 
 	"github.com/devrites/devrites/internal/state"
 )
@@ -18,7 +19,7 @@ type ArtifactBudget struct {
 	LineBudget int    `json:"line_budget"`
 	ByteBudget int64  `json:"byte_budget"`
 	Over       bool   `json:"over"`
-	Override   bool   `json:"override,omitempty"`
+	Override   bool   `json:"override,omitzero"`
 }
 
 // BulkFile is a non-canonical regular file in the workspace root above bulkFileThreshold.
@@ -82,8 +83,8 @@ func observeArtifactBudgets(workspace string) ([]ArtifactBudget, []BulkFile, []s
 			Override:   measured.Override,
 		})
 	}
-	sort.Slice(budgets, func(i, j int) bool { return budgets[i].File < budgets[j].File })
-	sort.Slice(bulk, func(i, j int) bool { return bulk[i].File < bulk[j].File })
-	sort.Strings(unreadable)
+	slices.SortFunc(budgets, func(a, b ArtifactBudget) int { return cmp.Compare(a.File, b.File) })
+	slices.SortFunc(bulk, func(a, b BulkFile) int { return cmp.Compare(a.File, b.File) })
+	slices.Sort(unreadable)
 	return budgets, bulk, unreadable, nil
 }

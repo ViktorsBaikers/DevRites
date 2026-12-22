@@ -1,7 +1,6 @@
 package acceptance
 
 import (
-	"context"
 	"errors"
 	"io"
 	"os"
@@ -338,7 +337,7 @@ func TestRunGatesExecutesAndBindsEvidence(t *testing.T) {
 	doc := ParseLedger(mustRead(t, ledgerPath))
 	approved := []ApprovedCommand{{Command: "echo RUN-MARKER", Cwd: ""}}
 
-	results := RunGates(context.Background(), project, ledgerPath, doc, approved, false, 10*time.Second, nil)
+	results := RunGates(t.Context(), project, ledgerPath, doc, approved, false, 10*time.Second, nil)
 	if len(results) != 1 || !results[0].Ran || !results[0].Passed || results[0].WriteErr != nil {
 		t.Fatalf("results=%+v", results)
 	}
@@ -354,12 +353,12 @@ func TestRunGatesExecutesAndBindsEvidence(t *testing.T) {
 		t.Fatalf("gate not met after run: %s", GateState(gate, doc))
 	}
 	// Already met: skipped without reverify.
-	results = RunGates(context.Background(), project, ledgerPath, doc, approved, false, 10*time.Second, nil)
+	results = RunGates(t.Context(), project, ledgerPath, doc, approved, false, 10*time.Second, nil)
 	if !results[0].Passed || results[0].Ran {
 		t.Fatalf("met gate must skip: %+v", results[0])
 	}
 	// Reverify re-executes it.
-	results = RunGates(context.Background(), project, ledgerPath, doc, approved, true, 10*time.Second, nil)
+	results = RunGates(t.Context(), project, ledgerPath, doc, approved, true, 10*time.Second, nil)
 	if !results[0].Ran || !results[0].Passed {
 		t.Fatalf("reverify must re-run: %+v", results[0])
 	}
@@ -378,7 +377,7 @@ func TestRunGatesSharedCheckExecutesOnceAndLocksWrites(t *testing.T) {
 	locked := 0
 	writeLock := func(fn func() error) error { locked++; return fn() }
 
-	results := RunGates(context.Background(), project, ledgerPath, doc, approved, false, 10*time.Second, &RunOptions{WriteLock: writeLock})
+	results := RunGates(t.Context(), project, ledgerPath, doc, approved, false, 10*time.Second, &RunOptions{WriteLock: writeLock})
 	if !results[0].Passed || !results[1].Passed || results[2].Passed {
 		t.Fatalf("each gate must match its own EXPECT: %+v", results)
 	}
@@ -396,7 +395,7 @@ func TestRunGatesFailureClearsBox(t *testing.T) {
 	doc := ParseLedger(mustRead(t, ledgerPath))
 	approved := []ApprovedCommand{{Command: "echo nothing", Cwd: ""}}
 
-	results := RunGates(context.Background(), project, ledgerPath, doc, approved, true, 10*time.Second, nil)
+	results := RunGates(t.Context(), project, ledgerPath, doc, approved, true, 10*time.Second, nil)
 	if !results[0].Ran || results[0].Passed {
 		t.Fatalf("results=%+v", results)
 	}
@@ -414,7 +413,7 @@ func TestRunGatesSkipsUnapprovedManualAbandoned(t *testing.T) {
 			"- [ ] G3: gone\n  CHECK: echo hi\n  EXPECT: hi\n  EVIDENCE: pending\n"+
 			"ABANDON: G3 removed upstream\n")
 	doc := ParseLedger(mustRead(t, ledgerPath))
-	results := RunGates(context.Background(), project, ledgerPath, doc, []ApprovedCommand{}, false, 10*time.Second, nil)
+	results := RunGates(t.Context(), project, ledgerPath, doc, []ApprovedCommand{}, false, 10*time.Second, nil)
 	if len(results) != 3 {
 		t.Fatalf("results=%+v", results)
 	}
@@ -815,7 +814,7 @@ func TestRunGatesRefusesUnresolvableApprovalSurface(t *testing.T) {
 				t.Fatal(err)
 			}
 			doc := ParseLedger(mustRead(t, ledgerPath))
-			results := RunGates(context.Background(), project, ledgerPath, doc, tc.approved, false, 10*time.Second, nil)
+			results := RunGates(t.Context(), project, ledgerPath, doc, tc.approved, false, 10*time.Second, nil)
 			if len(results) != 1 {
 				t.Fatalf("results=%+v", results)
 			}
@@ -898,7 +897,7 @@ func TestUnresolvableApprovalDoesNotBlockNonExecutingGates(t *testing.T) {
 	}
 	manualUnmet := &Gate{ID: "M2", Title: "human judged", Evidence: "pending"}
 	doc := &Document{Abandoned: map[string]string{}, Gates: []*Gate{manualUnmet, met}}
-	for _, r := range RunGates(context.Background(), project, filepath.Join(project, "unused.md"), doc, nil, false, 10*time.Second, nil) {
+	for _, r := range RunGates(t.Context(), project, filepath.Join(project, "unused.md"), doc, nil, false, 10*time.Second, nil) {
 		if strings.Contains(r.Detail, "not an approved") {
 			t.Errorf("gate %s was refused for approval although it never executes: %q", r.ID, r.Detail)
 		}
@@ -1063,7 +1062,7 @@ func TestExecuteTimeoutKillsForkedChildren(t *testing.T) {
 		t.Skip("process-group kill is unix-only")
 	}
 	start := time.Now()
-	out := Execute(context.Background(), "echo partial; sleep 10; echo done", t.TempDir(), time.Second)
+	out := Execute(t.Context(), "echo partial; sleep 10; echo done", t.TempDir(), time.Second)
 	if elapsed := time.Since(start); elapsed > 5*time.Second {
 		t.Fatalf("Execute returned after %v; a child holding stdout outlived the timeout", elapsed)
 	}

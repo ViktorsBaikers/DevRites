@@ -102,7 +102,7 @@ func Resolve(path string) string { return resolve(path) }
 
 // Get walks a dotted path through nested objects; missing keys give nil.
 func Get(v any, dotted string) any {
-	for _, k := range strings.Split(dotted, ".") {
+	for k := range strings.SplitSeq(dotted, ".") {
 		m, ok := v.(map[string]any)
 		if !ok {
 			return nil

@@ -5,7 +5,6 @@ import (
 	"os"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 )
 
@@ -95,7 +94,7 @@ func suggestTriggers(manifest loadsManifest, opts contextOpts, facts triggerFact
 			}
 		}
 	}
-	sort.Strings(suggested)
+	slices.Sort(suggested)
 	return suggested
 }
 

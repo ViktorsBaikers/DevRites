@@ -530,7 +530,7 @@ func dupMetricBytes(t *testing.T, root, slug string) []int64 {
 		t.Fatal(err)
 	}
 	var got []int64
-	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(data)), "\n") {
 		var ev metricEvent
 		if err := json.Unmarshal([]byte(line), &ev); err != nil {
 			t.Fatal(err)
@@ -601,7 +601,7 @@ func dupGroupedInput(nFiles, group int) ([]dupSegment, []dupFile) {
 	}
 	var segs []dupSegment
 	for base := 0; base+group <= nFiles; base += group {
-		for u := 0; u < 10; u++ {
+		for u := range 10 {
 			for k := 0; k+1 < group; k++ {
 				segs = append(segs, dupSegment{
 					aFile: base + k, bFile: base + k + 1,

@@ -12,7 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -169,8 +169,8 @@ func TestGoldenTreeIsFullyRead(t *testing.T) {
 			stale = append(stale, key+" (no such golden)")
 		}
 	}
-	sort.Strings(unread)
-	sort.Strings(stale)
+	slices.Sort(unread)
+	slices.Sort(stale)
 	if len(unread) > 0 {
 		t.Errorf("goldens no test reads (restore a live comparison, or list in unreachableGoldens with a reason):\n  %s", strings.Join(unread, "\n  "))
 	}

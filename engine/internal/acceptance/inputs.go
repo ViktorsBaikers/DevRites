@@ -7,10 +7,11 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -25,7 +26,7 @@ const maxInputFiles = 20000
 // nothing. The digest binds each sorted relative path to its content.
 func InputsDigest(project, spec string) (string, error) {
 	files := map[string]bool{}
-	for _, pattern := range strings.Fields(spec) {
+	for pattern := range strings.FieldsSeq(spec) {
 		clean := path.Clean(pattern)
 		if path.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, "../") || strings.Contains(pattern, `\`) {
 			return "", fmt.Errorf("INPUTS %q must be a project-relative slash path", pattern)
@@ -47,11 +48,7 @@ func InputsDigest(project, spec string) (string, error) {
 			return "", fmt.Errorf("INPUTS names more than %d files", maxInputFiles)
 		}
 	}
-	names := make([]string, 0, len(files))
-	for name := range files {
-		names = append(names, name)
-	}
-	sort.Strings(names)
+	names := slices.Sorted(maps.Keys(files))
 	digest := sha256.New()
 	for _, name := range names {
 		file, err := os.Open(filepath.Join(project, filepath.FromSlash(name))) // #nosec G304 -- path enumerated under the project root

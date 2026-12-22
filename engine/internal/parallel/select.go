@@ -3,6 +3,7 @@ package parallel
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -48,7 +49,7 @@ func SelectGreedySeeded(cap int, seed, ready []SlicePaths, root string) ([]Slice
 			selected = append(selected, cand)
 			continue
 		}
-		trial := append(append([]SlicePaths{}, selected...), cand)
+		trial := append(slices.Clone(selected), cand)
 		if _, err := checkPathDisjoint(trial, root); err != nil {
 			if errors.Is(err, ErrPathOverlap) {
 				continue
@@ -91,8 +92,7 @@ func SelectForSlug(root, slug string, capN int, ready []SlicePaths) (eligible, p
 			return nil, nil, -1, err
 		}
 	}
-	candidates := make([]SlicePaths, len(ready))
-	copy(candidates, ready)
+	candidates := slices.Clone(ready)
 	if found != nil {
 		if found.lease.PendingLanding != nil {
 			return nil, nil, -1, fmt.Errorf("pending landing blocks admission; recover controller %s at %s with integrate --apply-to-control or abort", found.controller, found.root)

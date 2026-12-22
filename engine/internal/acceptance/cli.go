@@ -1,6 +1,7 @@
 package acceptance
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -359,10 +360,7 @@ func cmdLint(root string, args []string, stdout, stderr io.Writer) int {
 	doc := ParseLedger(text)
 	findings := LintLedger(doc, loadTestPlan(testPlanPath))
 	for _, finding := range findings {
-		gate := finding.Gate
-		if gate == "" {
-			gate = "ledger"
-		}
+		gate := cmp.Or(finding.Gate, "ledger")
 		fmt.Fprintf(stdout, "%s: %s: %s: %s\n", finding.Level, gate, finding.Rule, finding.Message)
 	}
 	errors, warnings := LintCounts(findings)

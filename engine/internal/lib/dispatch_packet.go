@@ -232,7 +232,7 @@ var siteLineRE = regexp.MustCompile(`(?::[0-9]+)+(?:-[0-9]+)?$`)
 // shortcut: cells split on every "|", so a quoted "|" shifts the cells; parse
 // the quote if keys come out wrong.
 func findingKeys(role, slice, text string) (keys []string, late int) {
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "Late:") {
 			late++

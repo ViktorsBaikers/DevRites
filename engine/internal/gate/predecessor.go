@@ -50,7 +50,7 @@ func ConsumedPlanningInputProblems(root string, observation *state.WorkspaceObse
 			return []string{"malformed Consumed planning inputs declaration; native Plan/Vet must record none or a unique comma-separated list of related workspace slugs"}
 		}
 		if value != "none" {
-			for _, item := range strings.Split(value, ",") {
+			for item := range strings.SplitSeq(value, ",") {
 				slug := strings.TrimSpace(item)
 				if slug == "none" || strings.ContainsAny(slug, " \t") || strings.HasPrefix(slug, "-") {
 					return []string{fmt.Sprintf("malformed Consumed planning inputs workspace %q; repair plan.md and rerun /rite-vet", slug)}
@@ -151,7 +151,7 @@ func planningContractLines(observation *state.WorkspaceObservation, name state.A
 		return nil, fmt.Errorf("%s is malformed; repair artifact and rerun /rite-vet", name)
 	}
 	var lines []string
-	for _, raw := range strings.Split(string(visible), "\n") {
+	for raw := range strings.SplitSeq(string(visible), "\n") {
 		if line := strings.TrimSuffix(raw, "\r"); strings.Contains(line, label) {
 			lines = append(lines, line)
 		}
@@ -176,7 +176,7 @@ func planningSequenceRoot(root string, observation *state.WorkspaceObservation) 
 			return "", fmt.Errorf("%s state.md malformed", slug)
 		}
 		parent, found := "", false
-		for _, line := range strings.Split(string(visible), "\n") {
+		for line := range strings.SplitSeq(string(visible), "\n") {
 			if value, ok := state.CursorField([]string{line}, state.CursorSequenceParent); ok {
 				if found {
 					return "", fmt.Errorf("%s duplicate sequence_parent", slug)

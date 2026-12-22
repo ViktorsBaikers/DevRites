@@ -61,7 +61,7 @@ func PreflightRows(testPlan []byte) (rows []PreflightRow, hasRunAt bool) {
 	}
 	inSection := false
 	commandCol, cwdCol, gateCol, expectedCol, runAtCol, headerWidth := -1, -1, -1, -1, -1, 0
-	for _, line := range strings.Split(string(structural), "\n") {
+	for line := range strings.SplitSeq(string(structural), "\n") {
 		trimmed := strings.TrimSpace(line)
 		if strings.HasPrefix(trimmed, "##") {
 			inSection = strings.EqualFold(trimmed, "## Build-entry preflight")

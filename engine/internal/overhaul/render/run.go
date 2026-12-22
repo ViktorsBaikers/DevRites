@@ -6,6 +6,7 @@ package render
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
@@ -13,11 +14,12 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"math/big"
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 	"unicode/utf16"
 
@@ -343,12 +345,7 @@ func pyJSON(x any) string {
 }
 
 func sortedKeys(m map[string]any) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
+	return slices.Sorted(maps.Keys(m))
 }
 
 // load reads a JSON object; a missing file is an empty object.
@@ -584,11 +581,7 @@ func build(run, gen string) (*built, error) {
 			laneSet[l] = true
 		}
 	}
-	lanes := make([]string, 0, len(laneSet))
-	for l := range laneSet {
-		lanes = append(lanes, l)
-	}
-	sort.Strings(lanes)
+	lanes := slices.Sorted(maps.Keys(laneSet))
 	admitted := func(x map[string]any) bool { return ovio.Str(x["status"]) == "admitted" }
 	changed := map[string]any{}
 	for _, x := range att {
@@ -615,11 +608,7 @@ func build(run, gen string) (*built, error) {
 				profSet[pyStr(p)] = true
 			}
 		}
-		var profs []string
-		for p := range profSet {
-			profs = append(profs, p)
-		}
-		sort.Strings(profs)
+		profs := slices.Sorted(maps.Keys(profSet))
 		done, total := 0, 0
 		for _, c := range cov {
 			if !ovio.Truthy(c["eligible"]) {
@@ -1045,8 +1034,8 @@ func sevRank(f map[string]any) int {
 // cardList draws findings most severe first; the confirmed-findings list
 // carries a CSS-only severity filter (without :has() support all cards show).
 func (v view) cardList(items []map[string]any, byF map[string][]map[string]any, filter bool) string {
-	sorted := append([]map[string]any(nil), items...)
-	sort.SliceStable(sorted, func(i, j int) bool { return sevRank(sorted[i]) < sevRank(sorted[j]) })
+	sorted := slices.Clone(items)
+	slices.SortStableFunc(sorted, func(a, b map[string]any) int { return cmp.Compare(sevRank(a), sevRank(b)) })
 	var w strings.Builder
 	if filter {
 		n := map[string]int{}

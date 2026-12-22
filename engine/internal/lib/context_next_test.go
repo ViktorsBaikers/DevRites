@@ -321,7 +321,7 @@ func TestContextRoleAutoFiresAgentsTrigger(t *testing.T) {
 	if !strings.Contains(out, "auto=[agents]") {
 		t.Fatalf("auto-fire not reported:\n%s", out)
 	}
-	for _, line := range strings.Split(out, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		if strings.HasPrefix(line, "triggers: applied=") {
 			unsel := line[strings.Index(line, "unselected=["):]
 			if strings.Contains(unsel, "agents") {
@@ -805,13 +805,11 @@ func TestDispatchConcurrentReturnsCompleteWave(t *testing.T) {
 	}
 	var wg sync.WaitGroup
 	for _, r := range roles {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			if c := run("feat", "return", "--wave", "w", "--role", r); c != 0 {
 				t.Errorf("return %s failed: %d", r, c)
 			}
-		}()
+		})
 	}
 	wg.Wait()
 	if c := run("feat", "status", "--wave", "w"); c != 0 {
@@ -865,7 +863,7 @@ func TestContextSliceScopesWorkspaceAndRole(t *testing.T) {
 	writeFile(t, filepath.Join(featureDir, "tasks.md"), "# Tasks\n\n## SLICE-001 First\nGoal: first body\n\n## SLICE-002 Second\nGoal: second body\nSatisfies: AC-001\nDecisions: DEC-010\ndepends_on: [SLICE-001]\n")
 	var decisions strings.Builder
 	decisions.WriteString("# Decisions\n")
-	for i := 0; i < 250; i++ {
+	for range 250 {
 		decisions.WriteString("filler decision row\n")
 	}
 	decisions.WriteString("## DEC-010 Use the store\nDEC-0100 is a different id\n")
@@ -1107,7 +1105,7 @@ func TestDispatchVetRoundsCountSeparately(t *testing.T) {
 		code := RunDispatch(root, append([]string{"feat"}, args...), stdout, stderr)
 		return code, stdout.String() + stderr.String()
 	}
-	for i := 0; i < 7; i++ {
+	for i := range 7 {
 		if code, out := run("open", "--phase", "vet", "--wave", "full"+string(rune('a'+i)), "--role", "plan-reviewer", "--packet", reviewerPacketPath(t)); code != 0 {
 			t.Fatalf("full Vet without --slice stays uncapped: code=%d\n%s", code, out)
 		}

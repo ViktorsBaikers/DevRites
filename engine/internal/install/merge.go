@@ -6,11 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/devrites/devrites/internal/hostpack"
@@ -29,11 +29,7 @@ func claudeSettingsMarkerText(state claudeSettingsMerge) string {
 	if state.defaultModeOwned {
 		b.WriteString("\ndefault-mode=added")
 	}
-	rules := make([]string, 0, len(state.added))
-	for rule := range state.added {
-		rules = append(rules, rule)
-	}
-	sort.Strings(rules)
+	rules := slices.Sorted(maps.Keys(state.added))
 	for _, rule := range rules {
 		b.WriteString("\nrule:" + rule)
 	}
@@ -691,9 +687,7 @@ func stripDevritesHooks(config map[string]any) map[string]any {
 			}
 			if len(keptCommands) > 0 {
 				nextEntry := make(map[string]any, len(entryMap))
-				for k, v := range entryMap {
-					nextEntry[k] = v
-				}
+				maps.Copy(nextEntry, entryMap)
 				nextEntry["hooks"] = keptCommands
 				kept = append(kept, nextEntry)
 			}

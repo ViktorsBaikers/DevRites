@@ -21,7 +21,7 @@ func TestRunGatesReusesGateWhileInputsUnchanged(t *testing.T) {
 	approved := []ApprovedCommand{{Command: check}}
 	run := func(reverify bool) GateResult {
 		doc := ParseLedger(mustRead(t, ledgerPath))
-		return RunGates(context.Background(), project, ledgerPath, doc, approved, reverify, 10*time.Second, nil)[0]
+		return RunGates(t.Context(), project, ledgerPath, doc, approved, reverify, 10*time.Second, nil)[0]
 	}
 
 	if r := run(false); !r.Ran || !r.Passed {
@@ -84,7 +84,7 @@ func TestRunGatesRejectsInputsChangedDuringExecution(t *testing.T) {
 			writeLedger(t, ledgerPath, body)
 			doc := ParseLedger(mustRead(t, ledgerPath))
 			approved := []ApprovedCommand{{Command: check}}
-			ctx, cancel := context.WithCancel(context.Background())
+			ctx, cancel := context.WithCancel(t.Context())
 			done := make(chan struct{})
 			var results []GateResult
 			go func() {
@@ -97,8 +97,7 @@ func TestRunGatesRejectsInputsChangedDuringExecution(t *testing.T) {
 			})
 			deadline := time.NewTimer(5 * time.Second)
 			defer deadline.Stop()
-			tick := time.NewTicker(10 * time.Millisecond)
-			defer tick.Stop()
+			tick := time.Tick(10 * time.Millisecond)
 			for {
 				if _, err := os.Stat(filepath.Join(project, "started")); err == nil {
 					break
@@ -108,7 +107,7 @@ func TestRunGatesRejectsInputsChangedDuringExecution(t *testing.T) {
 					t.Fatalf("CHECK ended before synchronization: %+v", results)
 				case <-deadline.C:
 					t.Fatal("CHECK did not signal started")
-				case <-tick.C:
+				case <-tick:
 				}
 			}
 			if tc.removeDuringExecution {
@@ -142,7 +141,7 @@ func TestRunGatesRejectsInputsChangedDuringExecution(t *testing.T) {
 			if err := os.WriteFile(src, []byte("bad"), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			results = RunGates(context.Background(), project, ledgerPath, doc, approved, true, 10*time.Second, nil)
+			results = RunGates(t.Context(), project, ledgerPath, doc, approved, true, 10*time.Second, nil)
 			result = results[len(results)-1]
 			if !result.Ran || result.Passed || result.Reused {
 				t.Fatalf("untested bytes reused a false pass: %+v", results)
@@ -184,7 +183,7 @@ func TestRunGatesRejectsInputsMovedAfterSharedExecution(t *testing.T) {
 				return err
 			}
 			approved := []ApprovedCommand{{Command: check}}
-			results := RunGates(context.Background(), project, ledgerPath, ParseLedger(mustRead(t, ledgerPath)), approved, false, 10*time.Second, &RunOptions{WriteLock: writeLock})
+			results := RunGates(t.Context(), project, ledgerPath, ParseLedger(mustRead(t, ledgerPath)), approved, false, 10*time.Second, &RunOptions{WriteLock: writeLock})
 			if len(results) != 2 || !results[0].Passed || results[1].Passed || !results[1].Ran || results[1].WriteErr != nil {
 				t.Fatalf("later consumer certified moved inputs: %+v", results)
 			}
@@ -198,7 +197,7 @@ func TestRunGatesRejectsInputsMovedAfterSharedExecution(t *testing.T) {
 			if err := os.WriteFile(src, []byte("good"), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			results = RunGates(context.Background(), project, ledgerPath, doc, approved, false, 10*time.Second, nil)
+			results = RunGates(t.Context(), project, ledgerPath, doc, approved, false, 10*time.Second, nil)
 			if !results[1].Ran || !results[1].Passed || results[1].Reused {
 				t.Fatalf("restored inputs must execute, not reuse: %+v", results)
 			}
@@ -211,7 +210,7 @@ func TestRunGatesRejectsInputsUnavailableBeforeExecution(t *testing.T) {
 	check := "echo good>src.txt && echo PROBE_OK"
 	writeLedger(t, ledgerPath, "- [ ] G1: generated input\n  CHECK: "+check+"\n  EXPECT: PROBE_OK\n  INPUTS: src.txt\n  EVIDENCE: pending\n")
 	approved := []ApprovedCommand{{Command: check}}
-	results := RunGates(context.Background(), project, ledgerPath, ParseLedger(mustRead(t, ledgerPath)), approved, false, 10*time.Second, nil)
+	results := RunGates(t.Context(), project, ledgerPath, ParseLedger(mustRead(t, ledgerPath)), approved, false, 10*time.Second, nil)
 	if !results[0].Ran || results[0].Passed || results[0].WriteErr != nil || !strings.Contains(results[0].Detail, "INPUTS") {
 		t.Fatalf("input created during CHECK must not certify: %+v", results)
 	}
@@ -235,7 +234,7 @@ func TestRunGatesRejectsInputsMovedBeforeWriteback(t *testing.T) {
 		}
 		return fn()
 	}
-	results := RunGates(context.Background(), project, ledgerPath, ParseLedger(mustRead(t, ledgerPath)),
+	results := RunGates(t.Context(), project, ledgerPath, ParseLedger(mustRead(t, ledgerPath)),
 		[]ApprovedCommand{{Command: check}}, false, 10*time.Second, &RunOptions{WriteLock: writeLock})
 	if !results[0].Ran || results[0].Passed || results[0].WriteErr != nil || !strings.Contains(results[0].Detail, "INPUTS") {
 		t.Fatalf("input moved before locked writeback must not certify: %+v", results)
@@ -316,7 +315,7 @@ func TestRunGatesInvalidatesEarlierPassWhenLaterCheckMovesInputs(t *testing.T) {
 			writeLedger(t, ledgerPath, body)
 			approved := []ApprovedCommand{{Command: first}, {Command: mutate}}
 			run := func() []GateResult {
-				return RunGates(context.Background(), project, ledgerPath, ParseLedger(mustRead(t, ledgerPath)), approved, false, 10*time.Second, nil)
+				return RunGates(t.Context(), project, ledgerPath, ParseLedger(mustRead(t, ledgerPath)), approved, false, 10*time.Second, nil)
 			}
 			if reused {
 				if result := run()[0]; !result.Passed {

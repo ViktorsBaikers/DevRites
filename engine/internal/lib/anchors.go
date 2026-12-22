@@ -143,13 +143,13 @@ func RunCheckAnchors(root string, args []string, stdout, stderr io.Writer) int {
 // declaredBlockers sums the critical and important entries of the return's
 // first Counts: line, or 0 when there is none.
 func declaredBlockers(text string) int {
-	for _, line := range strings.Split(text, "\n") {
+	for line := range strings.SplitSeq(text, "\n") {
 		rest, ok := strings.CutPrefix(strings.TrimSpace(line), "Counts:")
 		if !ok {
 			continue
 		}
 		total := 0
-		for _, field := range strings.Fields(rest) {
+		for field := range strings.FieldsSeq(rest) {
 			if m := countRE.FindStringSubmatch(field); m != nil && (m[1] == "critical" || m[1] == "important") {
 				n, _ := strconv.Atoi(m[2])
 				total += n

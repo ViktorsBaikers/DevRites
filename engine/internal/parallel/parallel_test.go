@@ -5,7 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -455,7 +455,7 @@ func TestIntegrateDivergentSiblings(t *testing.T) {
 		t.Fatalf("control should gain one commit per sibling, got %s", n)
 	}
 	log := gitOk(t, repo, "log", "--format=%s", base+"..HEAD")
-	for _, subj := range strings.Split(log, "\n") {
+	for subj := range strings.SplitSeq(log, "\n") {
 		if !strings.HasPrefix(subj, "WIP(demo-feature):") {
 			t.Fatalf("control subject %q missing WIP(demo-feature): prefix", subj)
 		}
@@ -629,7 +629,7 @@ func TestGitReturnsWhenHookGrandchildHoldsPipe(t *testing.T) {
 	// when git returns, then exits before the temp dir is removed: on Windows a
 	// live process keeps its working directory locked.
 	const hookSleep = 10 * time.Second
-	if err := os.WriteFile(hook, []byte(fmt.Sprintf("#!/bin/sh\nsleep %d\n", int(hookSleep.Seconds()))), 0o755); err != nil {
+	if err := os.WriteFile(hook, fmt.Appendf(nil, "#!/bin/sh\nsleep %d\n", int(hookSleep.Seconds())), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(repo, "new.txt"), []byte("x\n"), 0o644); err != nil {
@@ -672,8 +672,8 @@ func TestDiffNamesReportsRenameSourceAndRawPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []string{"src/a.go", "src/c.go", "src/café.go"}
-	sort.Strings(got)
-	sort.Strings(want)
+	slices.Sort(got)
+	slices.Sort(want)
 	if !pathListsEqual(want, got) {
 		t.Fatalf("diffNames = %q, want %q", got, want)
 	}

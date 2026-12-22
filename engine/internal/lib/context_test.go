@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"crypto/sha256"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -174,7 +175,7 @@ func contextTestReadLines(t *testing.T, path string, start, end int) string {
 	var selected strings.Builder
 	for line := 1; line <= end; line++ {
 		text, err := reader.ReadString('\n')
-		if err != nil && (err != io.EOF || line != end || text == "") {
+		if err != nil && (!errors.Is(err, io.EOF) || line != end || text == "") {
 			t.Fatalf("read L%d-%d at L%d: %v", start, end, line, err)
 		}
 		if line >= start {
@@ -328,7 +329,7 @@ func TestStripSectionsRejectsMalformedMarkers(t *testing.T) {
 func droppedHeadings(orig, stripped []byte) []string {
 	headings := func(data []byte) []string {
 		var out []string
-		for _, line := range strings.Split(string(data), "\n") {
+		for line := range strings.SplitSeq(string(data), "\n") {
 			if anchorHeadingRE.MatchString(line) {
 				out = append(out, strings.TrimSpace(strings.TrimLeft(line, "#")))
 			}

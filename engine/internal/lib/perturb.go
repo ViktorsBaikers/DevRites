@@ -334,7 +334,7 @@ func classifyPerturbRed(outcome acceptance.RunOutcome, expect string) (match str
 	if outcome.ExitCode == 0 {
 		return "", nil, "the mutant survived: the gate exited 0"
 	}
-	for _, line := range strings.Split(outcome.Output, "\n") {
+	for line := range strings.SplitSeq(outcome.Output, "\n") {
 		line = strings.TrimRight(line, "\r")
 		plain := perturbSGRRE.ReplaceAllString(line, "")
 		for _, re := range perturbFailREs {
@@ -366,7 +366,7 @@ func perturbNames(name, expect string) bool {
 
 func perturbPatchFiles(numstat []byte) string {
 	var files []string
-	for _, line := range strings.Split(strings.TrimSpace(string(numstat)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(numstat)), "\n") {
 		if fields := strings.SplitN(line, "\t", 3); len(fields) == 3 {
 			files = append(files, fields[2])
 		}

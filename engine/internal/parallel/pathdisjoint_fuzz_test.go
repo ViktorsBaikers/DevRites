@@ -17,7 +17,7 @@ func FuzzPathDisjoint(f *testing.F) {
 			if normalized == "" || strings.HasPrefix(normalized, "/") || strings.Contains(normalized, "\\") {
 				t.Fatalf("NormalizePath accepted %q into %q", raw, normalized)
 			}
-			for _, part := range strings.Split(normalized, "/") {
+			for part := range strings.SplitSeq(normalized, "/") {
 				if part == "" || part == "." || part == ".." {
 					t.Fatalf("NormalizePath accepted %q into %q with bad segment %q", raw, normalized, part)
 				}

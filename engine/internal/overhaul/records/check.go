@@ -2,14 +2,16 @@ package records
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
 	"reflect"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/devrites/devrites/internal/overhaul/ovio"
@@ -99,11 +101,7 @@ func Repr(v any) string {
 		}
 		return "[" + strings.Join(parts, ", ") + "]"
 	case map[string]any:
-		keys := make([]string, 0, len(x))
-		for k := range x {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
+		keys := slices.Sorted(maps.Keys(x))
 		parts := make([]string, len(keys))
 		for i, k := range keys {
 			parts[i] = quote(k) + ": " + Repr(x[k])
@@ -227,10 +225,8 @@ func BadPath(p any, repo string) string {
 // component or the run area, compared case-folded for case-insensitive filesystems.
 func reserved(rel string) string {
 	l := strings.ToLower(rel)
-	for _, part := range strings.Split(l, "/") {
-		if part == ".git" {
-			return "names a directory or git metadata"
-		}
+	if slices.Contains(strings.Split(l, "/"), ".git") {
+		return "names a directory or git metadata"
 	}
 	if strings.HasPrefix(l, snapshot.RunAreaDir) {
 		return "names the overhaul run area"
@@ -262,7 +258,7 @@ func (s vset) sorted() []any {
 	for _, v := range s {
 		out = append(out, v)
 	}
-	sort.Slice(out, func(i, j int) bool { return PyStr(out[i]) < PyStr(out[j]) })
+	slices.SortFunc(out, func(a, b any) int { return cmp.Compare(PyStr(a), PyStr(b)) })
 	return out
 }
 
@@ -306,7 +302,7 @@ func decode(b []byte) (any, error) {
 }
 
 func closure(tasks map[string]map[string]any, picked []any) vset {
-	need, stack := vset{}, append([]any(nil), picked...)
+	need, stack := vset{}, slices.Clone(picked)
 	for len(stack) > 0 {
 		t := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
@@ -390,11 +386,7 @@ func Check(run, genDir, prevDir string) ([]string, error) {
 	rj := R["run.json"]
 	for _, e := range enums {
 		if !e.allowed[str(rj, e.field)] {
-			keys := make([]string, 0, len(e.allowed))
-			for k := range e.allowed {
-				keys = append(keys, k)
-			}
-			sort.Strings(keys)
+			keys := slices.Sorted(maps.Keys(e.allowed))
 			add("run.json: %s=%s not in %s", e.field, Repr(rj[e.field]), Repr(keys))
 		}
 	}
@@ -942,9 +934,7 @@ func Check(run, genDir, prevDir string) ([]string, error) {
 // noStatus is dict(a, status=None): the event with its mutable status blanked.
 func noStatus(v any) map[string]any {
 	m := map[string]any{}
-	for k, x := range ovio.Obj(v) {
-		m[k] = x
-	}
+	maps.Copy(m, ovio.Obj(v))
 	m["status"] = nil
 	return m
 }

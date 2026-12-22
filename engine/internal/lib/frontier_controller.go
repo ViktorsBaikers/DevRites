@@ -1,11 +1,12 @@
 package lib
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/devrites/devrites/internal/devritespaths"
@@ -23,7 +24,7 @@ func autocompleteMode(root string) (bool, error) {
 		return false, err
 	}
 	seen := false
-	for _, line := range strings.Split(string(raw), "\n") {
+	for line := range strings.SplitSeq(string(raw), "\n") {
 		key, value, ok := strings.Cut(strings.TrimSpace(line), ":")
 		if !ok || strings.TrimSpace(key) != "mode" {
 			continue
@@ -32,10 +33,8 @@ func autocompleteMode(root string) (bool, error) {
 			return false, fmt.Errorf("duplicate AFK mode; normalize controller identity")
 		}
 		seen = true
+		value, _, _ = strings.Cut(strings.TrimSpace(value), " #")
 		value = strings.TrimSpace(value)
-		if i := strings.Index(value, " #"); i >= 0 {
-			value = strings.TrimSpace(value[:i])
-		}
 		if value != "autocomplete" {
 			return false, fmt.Errorf("invalid AFK mode; expected autocomplete")
 		}
@@ -63,15 +62,9 @@ func frontierRelated(nodes map[string]*frontierWorkspace, chain []string) ([]str
 		ancestors, _ := frontierChain(nodes, name)
 		depth[name] = len(ancestors)
 	}
-	sort.Slice(ordered, func(i, j int) bool {
-		a, b := nodes[ordered[i]], nodes[ordered[j]]
-		if depth[a.slug] != depth[b.slug] {
-			return depth[a.slug] < depth[b.slug]
-		}
-		if a.position != b.position {
-			return a.position < b.position
-		}
-		return a.slug < b.slug
+	slices.SortFunc(ordered, func(x, y string) int {
+		a, b := nodes[x], nodes[y]
+		return cmp.Or(cmp.Compare(depth[a.slug], depth[b.slug]), cmp.Compare(a.position, b.position), cmp.Compare(a.slug, b.slug))
 	})
 	return ordered, related
 }
@@ -301,10 +294,7 @@ func frontierLeaseReserved(lease *parallel.Lease, controller, source string, ids
 	for _, id := range ids {
 		found := false
 		for _, row := range lease.Slices {
-			workspace := row.Workspace
-			if workspace == "" {
-				workspace = controller
-			}
+			workspace := cmp.Or(row.Workspace, controller)
 			if workspace != source || sliceNumber(row.ID) != sliceNumber(id) || row.WrightStatus == parallel.WrightIntegrated {
 				continue
 			}
@@ -410,10 +400,7 @@ func frontierWriterRetention(root, source, controller, binding string, lease *pa
 				}
 				counted, matchingPaths := false, false
 				for _, row := range lease.Slices {
-					workspace := row.Workspace
-					if workspace == "" {
-						workspace = controller
-					}
+					workspace := cmp.Or(row.Workspace, controller)
 					if workspace == slug && sliceNumber(row.ID) == sliceNumber(retainedID) && row.WrightStatus != parallel.WrightIntegrated {
 						counted = true
 						matchingPaths = frontierSamePaths(admitted, row.Paths)
@@ -569,10 +556,7 @@ func autocompleteWriterAdmission(root, source string, wave *dispatchWave, curren
 	}
 	filtered := candidates[:0]
 	for _, candidate := range candidates {
-		workspace := candidate.Workspace
-		if workspace == "" {
-			workspace = controller
-		}
+		workspace := cmp.Or(candidate.Workspace, controller)
 		if workspace != source {
 			if reason := frontierSerialReason(records, source, workspace, candidate.ID); reason != "" {
 				notices = append(notices, "frontier-serial: "+workspace+"/"+candidate.ID+" — "+reason+"; ordered handoff retained")
@@ -588,10 +572,7 @@ func autocompleteWriterAdmission(root, source string, wave *dispatchWave, curren
 	for _, id := range ids {
 		selected := reserved
 		for _, pick := range picks {
-			workspace := pick.Workspace
-			if workspace == "" {
-				workspace = controller
-			}
+			workspace := cmp.Or(pick.Workspace, controller)
 			selected = selected || workspace == source && sliceNumber(pick.ID) == sliceNumber(id)
 		}
 		if !selected || source != controller && !reserved {
@@ -600,10 +581,7 @@ func autocompleteWriterAdmission(root, source string, wave *dispatchWave, curren
 	}
 	var missing []string
 	for _, pick := range picks {
-		workspace := pick.Workspace
-		if workspace == "" {
-			workspace = controller
-		}
+		workspace := cmp.Or(pick.Workspace, controller)
 		if workspace == source && containsSlice(ids, pick.ID) {
 			continue
 		}
@@ -632,8 +610,8 @@ const frontierInheritedPreparationWait = "preparatory descendant; continue immed
 func frontierSourcePlanningCursor(source string, lines []string) (string, bool) {
 	prefix := "frontier-workspace: " + source + " location=live action=prepare reason=native internal phase cursor: "
 	for _, line := range lines {
-		if strings.HasPrefix(line, prefix) {
-			cmd := strings.TrimSpace(strings.TrimPrefix(line, prefix))
+		if after, ok := strings.CutPrefix(line, prefix); ok {
+			cmd := strings.TrimSpace(after)
 			if cmd != "" {
 				return cmd, true
 			}
@@ -680,7 +658,7 @@ func frontierGlobalPriority(source string, lines []string) bool {
 		if !strings.HasPrefix(line, "frontier-picks: ") {
 			continue
 		}
-		for _, key := range strings.Split(strings.TrimPrefix(line, "frontier-picks: "), ",") {
+		for key := range strings.SplitSeq(strings.TrimPrefix(line, "frontier-picks: "), ",") {
 			workspace, _, qualified := strings.Cut(key, "/")
 			if !qualified {
 				workspace = controller

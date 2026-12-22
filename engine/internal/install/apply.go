@@ -4,10 +4,10 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 	"time"
 
@@ -376,11 +376,7 @@ func (r *runner) pruneDropped() error {
 	for _, rel := range r.manifest {
 		next[rel] = true
 	}
-	keys := make([]string, 0, len(r.prev))
-	for rel := range r.prev {
-		keys = append(keys, rel)
-	}
-	sort.Strings(keys)
+	keys := slices.Sorted(maps.Keys(r.prev))
 	for _, rel := range keys {
 		if next[rel] || hostpack.PreserveOnPrune(rel) {
 			continue
@@ -432,7 +428,7 @@ func (r *runner) pruneDropped() error {
 }
 
 func (r *runner) writeManifest() error {
-	sort.Strings(r.manifest)
+	slices.Sort(r.manifest)
 	r.manifest = slices.Compact(r.manifest)
 	var b strings.Builder
 	b.WriteString("# DevRites install manifest - do not edit by hand.\n")

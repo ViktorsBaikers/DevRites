@@ -34,10 +34,9 @@ func parseManifest(path string) (map[string]managedRecord, []string, error) {
 func parseManifestData(data []byte) (map[string]managedRecord, []string, error) {
 	hashes := map[string]string{}
 	var out []string
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range strings.SplitSeq(string(data), "\n") {
 		line = strings.TrimSpace(line)
-		if strings.HasPrefix(line, "# managed: ") {
-			record := strings.TrimPrefix(line, "# managed: ")
+		if record, ok := strings.CutPrefix(line, "# managed: "); ok {
 			i := strings.LastIndex(record, " sha256:")
 			if i > 0 {
 				rel := strings.TrimSpace(record[:i])
@@ -81,9 +80,9 @@ func manifestHeader(path, key string) string {
 		return ""
 	}
 	prefix := "# " + key + ":"
-	for _, line := range strings.Split(string(data), "\n") {
-		if strings.HasPrefix(line, prefix) {
-			return strings.TrimSpace(strings.TrimPrefix(line, prefix))
+	for line := range strings.SplitSeq(string(data), "\n") {
+		if after, ok := strings.CutPrefix(line, prefix); ok {
+			return strings.TrimSpace(after)
 		}
 	}
 	return ""

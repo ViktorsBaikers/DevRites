@@ -10,6 +10,7 @@ package acceptance
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/devrites/devrites/internal/markdowntext"
@@ -198,10 +199,8 @@ func validateLedgerCwd(cwd string) error {
 	if strings.HasPrefix(cwd, "/") || regexp.MustCompile(`^[A-Za-z]:[\\/]`).MatchString(cwd) || strings.HasPrefix(cwd, `\\`) {
 		return fmt.Errorf("CWD must be repository-relative, not absolute: %q", cwd)
 	}
-	for _, seg := range strings.FieldsFunc(cwd, func(r rune) bool { return r == '/' || r == '\\' }) {
-		if seg == ".." {
-			return fmt.Errorf("CWD must not contain traversal: %q", cwd)
-		}
+	if slices.Contains(strings.FieldsFunc(cwd, func(r rune) bool { return r == '/' || r == '\\' }), "..") {
+		return fmt.Errorf("CWD must not contain traversal: %q", cwd)
 	}
 	return nil
 }

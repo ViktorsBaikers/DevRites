@@ -304,8 +304,7 @@ func normalizeCandidatePath(value string) (string, error) {
 	if len(value) >= 2 && ((value[0] >= 'A' && value[0] <= 'Z') || (value[0] >= 'a' && value[0] <= 'z')) && value[1] == ':' && (len(value) == 2 || value[2] == '/') {
 		return "", errors.New("path has a drive prefix")
 	}
-	parts := strings.Split(value, "/")
-	for _, part := range parts {
+	for part := range strings.SplitSeq(value, "/") {
 		switch part {
 		case "":
 			return "", errors.New("path contains an empty component")
@@ -320,10 +319,7 @@ func normalizeCandidatePath(value string) (string, error) {
 		if strings.HasSuffix(part, ".") || strings.HasSuffix(part, " ") {
 			return "", errors.New("path component has a trailing dot or space")
 		}
-		base := part
-		if dot := strings.IndexByte(base, '.'); dot >= 0 {
-			base = base[:dot]
-		}
+		base, _, _ := strings.Cut(part, ".")
 		reserved := strings.ToUpper(base)
 		if reserved == "CON" || reserved == "PRN" || reserved == "AUX" || reserved == "NUL" ||
 			(len(reserved) == 4 && (strings.HasPrefix(reserved, "COM") || strings.HasPrefix(reserved, "LPT")) && reserved[3] >= '1' && reserved[3] <= '9') {

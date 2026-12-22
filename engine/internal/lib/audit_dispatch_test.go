@@ -2,6 +2,7 @@ package lib
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -359,10 +360,7 @@ func TestAuditDispatchCrossFeatureAbandonedWriterClaims(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			processTable = func() map[int]procInfo { return nil }
 			root := claimTestRoot(t)
-			slug := tc.slug
-			if slug == "" {
-				slug = "feat"
-			}
+			slug := cmp.Or(tc.slug, "feat")
 			for _, slug := range []string{slug, "other"} {
 				writeFile(t, filepath.Join(root, "work", slug, "state.md"), "# State\n")
 			}
@@ -372,10 +370,7 @@ func TestAuditDispatchCrossFeatureAbandonedWriterClaims(t *testing.T) {
 				code := RunDispatch(root, append([]string{slug}, args...), &out, &out)
 				return code, out.String()
 			}
-			role := tc.role
-			if role == "" {
-				role = "slice-wright"
-			}
+			role := cmp.Or(tc.role, "slice-wright")
 			open := func(wave, role, session, path string) []string {
 				args := []string{"open", "--phase", "build", "--wave", wave, "--role", role}
 				if role == "slice-wright" {

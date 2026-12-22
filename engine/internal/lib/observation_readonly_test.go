@@ -111,9 +111,9 @@ func TestNextCommandRetainsExplicitSource(t *testing.T) {
 	if code := RunNext(root, []string{"alpha"}, &out, &err); code != 0 {
 		t.Fatalf("next: %d %s", code, err.String())
 	}
-	for _, line := range strings.Split(out.String(), "\n") {
-		if strings.HasPrefix(line, "next-command: ") {
-			fields := strings.Fields(strings.TrimPrefix(line, "next-command: "))
+	for line := range strings.SplitSeq(out.String(), "\n") {
+		if after, ok := strings.CutPrefix(line, "next-command: "); ok {
+			fields := strings.Fields(after)
 			if len(fields) < 2 || fields[len(fields)-1] != "alpha" {
 				t.Fatalf("follow-up loses selected source to ACTIVE beta: %q", line)
 			}

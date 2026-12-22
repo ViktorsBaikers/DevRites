@@ -10,7 +10,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/devrites/devrites/internal/hostpack"
@@ -347,8 +346,7 @@ func inspectManagedPathIn(root *os.Root, rel string) (pathSnapshot, error) {
 		return pathSnapshot{}, fmt.Errorf("install target is not open")
 	}
 	walk := ""
-	parts := strings.Split(native, string(filepath.Separator))
-	for _, part := range parts {
+	for part := range strings.SplitSeq(native, string(filepath.Separator)) {
 		walk = filepath.Join(walk, part)
 		info, err := root.Lstat(walk)
 		if os.IsNotExist(err) {
@@ -397,6 +395,6 @@ func managedConflictError(conflicts []string) error {
 	if len(conflicts) == 0 {
 		return nil
 	}
-	sort.Strings(conflicts)
+	slices.Sort(conflicts)
 	return fmt.Errorf("managed files differ from the install manifest:\n  %s\nrerun with --force to replace or remove these files", strings.Join(conflicts, "\n  "))
 }

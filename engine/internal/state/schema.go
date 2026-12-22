@@ -1,5 +1,7 @@
 package state
 
+import "slices"
+
 //go:generate go run ./cmd/workflowmanifest -out workflow_manifest.json
 
 // SchemaVersion versions the persisted workflow/state manifest and the
@@ -146,8 +148,8 @@ func WorkflowAuthorityPolicy() AuthorityPolicy {
 }
 
 func copyPhasePolicy(policy PhasePolicy) PhasePolicy {
-	policy.RequiredSections = append([]Section(nil), policy.RequiredSections...)
-	policy.RequiredArtifacts = append([]ArtifactPath(nil), policy.RequiredArtifacts...)
+	policy.RequiredSections = slices.Clone(policy.RequiredSections)
+	policy.RequiredArtifacts = slices.Clone(policy.RequiredArtifacts)
 	return policy
 }
 

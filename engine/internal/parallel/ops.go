@@ -1,13 +1,14 @@
 package parallel
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/devrites/devrites/internal/devritespaths"
@@ -638,9 +639,9 @@ func integrateLocked(opts IntegrateOpts) (tip string, lease *Lease, err error) {
 		if err != nil {
 			return fail(err)
 		}
-		want := append([]string(nil), sl.Paths...)
-		sort.Strings(want)
-		sort.Strings(got)
+		want := slices.Clone(sl.Paths)
+		slices.Sort(want)
+		slices.Sort(got)
 		if !pathListsEqual(want, got) {
 			return fail(fmt.Errorf("exact-path proof failed for slice %s: want=%v got=%v", key, want, got))
 		}
@@ -658,10 +659,7 @@ func integrateLocked(opts IntegrateOpts) (tip string, lease *Lease, err error) {
 		if err != nil {
 			return fail(fmt.Errorf("transfer subject for %s: %w", key, err))
 		}
-		source := sl.Workspace
-		if source == "" {
-			source = opts.Slug
-		}
+		source := cmp.Or(sl.Workspace, opts.Slug)
 		if _, err = stagePathsAndCommit(stageWT, controlCommitMessage(source, subj), sl.Paths); err != nil {
 			return fail(fmt.Errorf("control commit for %s: %w", key, err))
 		}
@@ -1065,10 +1063,7 @@ func StatusReport(repoRoot, slug string) (string, error) {
 			lease.PendingLanding.PriorTip, lease.PendingLanding.NewTip)
 	}
 	for _, sl := range lease.Slices {
-		tc := sl.TransferCommit
-		if tc == "" {
-			tc = "-"
-		}
+		tc := cmp.Or(sl.TransferCommit, "-")
 		fmt.Fprintf(&b, "slice %s: wright=%s wt=%s branch=%s transfer=%s",
 			SliceKey(sl.Workspace, sl.ID), sl.WrightStatus, sl.WorktreePath, sl.Branch, tc)
 		if sl.BaseSHA != "" {

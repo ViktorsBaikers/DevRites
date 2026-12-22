@@ -322,7 +322,7 @@ func TestSchemaBudgetRowsAreEnforcedOrMarkedAdvisory(t *testing.T) {
 		t.Fatal(err)
 	}
 	rows := 0
-	for _, line := range strings.Split(string(raw), "\n") {
+	for line := range strings.SplitSeq(string(raw), "\n") {
 		cells := strings.Split(line, "|")
 		if len(cells) != 5 || !strings.Contains(cells[3], "lines") {
 			continue
@@ -350,7 +350,7 @@ func TestOutlineTemplateBudgetIsMarkedAdvisory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, line := range strings.Split(string(raw), "\n") {
+	for line := range strings.SplitSeq(string(raw), "\n") {
 		if strings.HasPrefix(line, "- Budget:") {
 			if !strings.Contains(strings.ToLower(line), "advisory") {
 				t.Fatalf("outline budget line %q does not say the budget is advisory", line)

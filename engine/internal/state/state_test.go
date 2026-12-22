@@ -25,11 +25,11 @@ func expectedPhasePolicies() []PhasePolicy {
 
 	artifactsFrame := []ArtifactPath{"state.md"}
 	artifactsSpec := []ArtifactPath{"brief.md", "spec.md", "state.md", "decisions.md", "assumptions.md", "questions.md"}
-	artifactsClarify := append(append([]ArtifactPath(nil), artifactsSpec...), "decision-coverage.md")
-	artifactsPlan := append(append([]ArtifactPath(nil), artifactsClarify...), "architecture.md", "plan.md", "tasks.md", "traceability.md")
-	artifactsVetted := append(append([]ArtifactPath(nil), artifactsPlan...), "eng-review.md", "test-plan.md", "gates.md")
-	artifactsProof := append(append([]ArtifactPath(nil), artifactsVetted...), "evidence.md", "touched-files.md")
-	artifactsFinal := append(append([]ArtifactPath(nil), artifactsProof...), "review.md", "seal.md")
+	artifactsClarify := append(slices.Clone(artifactsSpec), "decision-coverage.md")
+	artifactsPlan := append(slices.Clone(artifactsClarify), "architecture.md", "plan.md", "tasks.md", "traceability.md")
+	artifactsVetted := append(slices.Clone(artifactsPlan), "eng-review.md", "test-plan.md", "gates.md")
+	artifactsProof := append(slices.Clone(artifactsVetted), "evidence.md", "touched-files.md")
+	artifactsFinal := append(slices.Clone(artifactsProof), "review.md", "seal.md")
 
 	return []PhasePolicy{
 		{Target: PhaseFrame, ResumeVerb: "frame", TransitionRight: "Frame an unstructured request before lifecycle work.", RequiredArtifacts: artifactsFrame},

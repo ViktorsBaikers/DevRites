@@ -162,10 +162,10 @@ func (a *rootReplacementAttack) attempt() {
 			windowsAccessDenied     syscall.Errno = 5
 			windowsSharingViolation syscall.Errno = 32
 		)
-		var linkErr *os.LinkError
-		var errno syscall.Errno
-		if runtime.GOOS != "windows" || !errors.As(err, &linkErr) || linkErr.Op != "rename" ||
-			!errors.As(linkErr.Err, &errno) || (errno != windowsAccessDenied && errno != windowsSharingViolation) {
+		linkErr, isLink := errors.AsType[*os.LinkError](err)
+		errno, isErrno := errors.AsType[syscall.Errno](err)
+		if runtime.GOOS != "windows" || !isLink || linkErr.Op != "rename" ||
+			!isErrno || (errno != windowsAccessDenied && errno != windowsSharingViolation) {
 			a.t.Fatalf("unexpected replacement rename failure: %v", err)
 		}
 		a.blocked = true

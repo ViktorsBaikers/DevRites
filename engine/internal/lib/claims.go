@@ -11,7 +11,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -56,7 +55,7 @@ type claimRecord struct {
 	Reason    string   `json:"reason,omitempty"`
 	ClaimedAt string   `json:"claimed_at"`
 	ExpiresAt string   `json:"expires_at"`
-	Released  bool     `json:"released,omitempty"`
+	Released  bool     `json:"released,omitzero"`
 	// Host and Anchors identify the claiming session's long-lived processes,
 	// so a later session can prove that holder exited (see holderProbe).
 	Host    string      `json:"host,omitempty"`
@@ -186,7 +185,7 @@ func normalizeClaimPaths(raw []string) ([]string, error) {
 		seen[folded] = struct{}{}
 		out = append(out, norm)
 	}
-	sort.Strings(out)
+	slices.Sort(out)
 	return out, nil
 }
 
@@ -222,7 +221,7 @@ func claimTargets(raw, workspaces []string) ([]string, error) {
 		}
 		out = append(out, p)
 	}
-	sort.Strings(out)
+	slices.Sort(out)
 	return out, nil
 }
 

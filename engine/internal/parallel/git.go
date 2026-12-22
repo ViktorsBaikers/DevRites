@@ -2,12 +2,14 @@ package parallel
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -43,15 +45,11 @@ func git(repo string, args ...string) (string, error) {
 	err := cmd.Run()
 	out := strings.TrimSpace(stdout.String())
 	if err != nil {
-		detail := strings.TrimSpace(stderr.String())
-		if detail == "" {
-			detail = out
-		}
+		detail := cmp.Or(strings.TrimSpace(stderr.String()), out)
 		if ctx.Err() != nil {
 			return out, fmt.Errorf("git %s: %w", strings.Join(args, " "), ctx.Err())
 		}
-		var exitErr *exec.ExitError
-		if errors.As(err, &exitErr) {
+		if exitErr, ok := errors.AsType[*exec.ExitError](err); ok {
 			return out, fmt.Errorf("git %s: exit %d: %s", strings.Join(args, " "), exitErr.ExitCode(), detail)
 		}
 		return out, fmt.Errorf("git %s: %v: %s", strings.Join(args, " "), err, detail)
@@ -80,8 +78,8 @@ func ensureGitIdentityEnv(env []string) []string {
 	}
 	have := make(map[string]bool, len(env))
 	for _, e := range env {
-		if i := strings.IndexByte(e, '='); i > 0 {
-			have[e[:i]] = true
+		if name, _, ok := strings.Cut(e, "="); ok && name != "" {
+			have[name] = true
 		}
 	}
 	for k, v := range keys {
@@ -205,10 +203,8 @@ func deleteBranchAt(repo, branch, tip string) error {
 	if err != nil {
 		return err
 	}
-	for _, field := range strings.Split(worktrees, "\x00") {
-		if field == "branch refs/heads/"+branch {
-			return fmt.Errorf("branch %s remains checked out in a registered worktree", branch)
-		}
+	if slices.Contains(strings.Split(worktrees, "\x00"), "branch refs/heads/"+branch) {
+		return fmt.Errorf("branch %s remains checked out in a registered worktree", branch)
 	}
 	_, err = git(repo, "update-ref", "-d", "refs/heads/"+branch, tip)
 	return err
@@ -246,7 +242,7 @@ func registeredWorktrees(repo string) (map[string]bool, error) {
 		return nil, err
 	}
 	set := map[string]bool{}
-	for _, line := range strings.Split(out, "\x00") {
+	for line := range strings.SplitSeq(out, "\x00") {
 		if p, ok := strings.CutPrefix(line, "worktree "); ok {
 			set[resolvedPath(p)] = true
 		}

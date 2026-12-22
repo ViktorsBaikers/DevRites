@@ -5,9 +5,10 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -237,11 +238,7 @@ func parseMigrationProgram(t *testing.T, engineRoot string) *migrationProgram {
 
 func parseMigrationFixture(t *testing.T, sources map[string]string) *migrationProgram {
 	t.Helper()
-	names := make([]string, 0, len(sources))
-	for name := range sources {
-		names = append(names, name)
-	}
-	sort.Strings(names)
+	names := slices.Sorted(maps.Keys(sources))
 	program := newMigrationProgram()
 	for _, name := range names {
 		program.addFile(t, name, name, []byte(sources[name]))
@@ -437,7 +434,7 @@ func obsoleteSurfaceProblems(program *migrationProgram) []string {
 			return true
 		})
 	}
-	sort.Strings(problems)
+	slices.Sort(problems)
 	return problems
 }
 
@@ -477,7 +474,7 @@ func consumerReachabilityProblems(program *migrationProgram, roots []migrationEn
 		"github.com/devrites/devrites/internal/reason":       true,
 		migrationStateImport:                                 true,
 	}
-	queue := append([]migrationEntry(nil), roots...)
+	queue := slices.Clone(roots)
 	visited := make(map[migrationEntry]bool)
 	seenProblems := make(map[string]bool)
 	var problems []string
@@ -529,7 +526,7 @@ func consumerReachabilityProblems(program *migrationProgram, roots []migrationEn
 			}
 		}
 	}
-	sort.Strings(problems)
+	slices.Sort(problems)
 	return problems
 }
 

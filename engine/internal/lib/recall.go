@@ -1,6 +1,7 @@
 package lib
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -8,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -111,15 +112,8 @@ func RunRecall(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		features = append(features, feature)
 	}
-	sort.SliceStable(features, func(i, j int) bool {
-		a, b := features[i], features[j]
-		if len(a.matched) != len(b.matched) {
-			return len(a.matched) > len(b.matched)
-		}
-		if !a.mtime.Equal(b.mtime) {
-			return a.mtime.After(b.mtime)
-		}
-		return a.slug < b.slug
+	slices.SortStableFunc(features, func(a, b recallFeature) int {
+		return cmp.Or(cmp.Compare(len(b.matched), len(a.matched)), b.mtime.Compare(a.mtime), cmp.Compare(a.slug, b.slug))
 	})
 	if len(features) == 0 {
 		fmt.Fprintln(stdout, "recall: no archived feature touched these paths")
@@ -153,7 +147,7 @@ func parseRecallArgs(args []string, stderr io.Writer) ([]string, int, bool) {
 				fmt.Fprintln(stderr, "recall: --paths requires a comma-separated path list (not a flag)")
 				return nil, 0, false
 			}
-			for _, raw := range strings.Split(value, ",") {
+			for raw := range strings.SplitSeq(value, ",") {
 				if strings.TrimSpace(raw) == "" {
 					continue
 				}
