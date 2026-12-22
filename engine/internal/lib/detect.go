@@ -1,6 +1,7 @@
 package lib
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -8,7 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -191,7 +192,7 @@ func makefileTargets(root string) map[string]bool {
 		if err != nil {
 			continue
 		}
-		for _, line := range strings.Split(string(raw), "\n") {
+		for line := range strings.SplitSeq(string(raw), "\n") {
 			if strings.HasPrefix(line, "\t") || strings.HasPrefix(line, " ") {
 				continue
 			}
@@ -332,7 +333,7 @@ func writeCommandReport(report commandReport, stdout io.Writer) {
 	if report.PackageManager != "" {
 		fmt.Fprintf(stdout, "package-manager: %s\n", report.PackageManager)
 	}
-	sort.Slice(report.Commands, func(i, j int) bool { return report.Commands[i].Name < report.Commands[j].Name })
+	slices.SortFunc(report.Commands, func(a, b detectedCommand) int { return cmp.Compare(a.Name, b.Name) })
 	for _, cmd := range report.Commands {
 		line := fmt.Sprintf("%-12s = %-34s (source: %s)", cmd.Name, cmd.Command, cmd.Source)
 		if cmd.Note != "" {

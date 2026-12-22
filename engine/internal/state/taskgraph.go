@@ -74,7 +74,7 @@ func ParseTaskGraph(tasksMarkdown []byte) TaskGraphResult {
 
 	headers := sliceHeaderRE.FindAllStringSubmatchIndex(text, -1)
 	markers := 0
-	for _, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
 		if line == "Work scope: workflow-only" {
 			markers++
 		}
@@ -270,13 +270,13 @@ func sameIDSet(a, b []string) bool {
 	return true
 }
 
-func findTaskCycle(slices []TaskSlice) []string {
-	graph := make(map[string][]string, len(slices))
-	for _, slice := range slices {
-		graph[slice.ID] = append([]string(nil), slice.Dependencies...)
+func findTaskCycle(tasks []TaskSlice) []string {
+	graph := make(map[string][]string, len(tasks))
+	for _, slice := range tasks {
+		graph[slice.ID] = slices.Clone(slice.Dependencies)
 	}
-	visited := make(map[string]uint8, len(slices))
-	stack := make([]string, 0, len(slices))
+	visited := make(map[string]uint8, len(tasks))
+	stack := make([]string, 0, len(tasks))
 	var cycle []string
 
 	var visit func(id string) bool
@@ -285,30 +285,26 @@ func findTaskCycle(slices []TaskSlice) []string {
 		case 2:
 			return false
 		case 1:
-			for i := len(stack) - 1; i >= 0; i-- {
-				cycle = append(cycle, stack[i])
-				if stack[i] == id {
+			for _, s := range slices.Backward(stack) {
+				cycle = append(cycle, s)
+				if s == id {
 					break
 				}
 			}
-			for i, j := 0, len(cycle)-1; i < j; i, j = i+1, j-1 {
-				cycle[i], cycle[j] = cycle[j], cycle[i]
-			}
+			slices.Reverse(cycle)
 			return true
 		}
 		visited[id] = 1
 		stack = append(stack, id)
-		for _, dep := range graph[id] {
-			if visit(dep) {
-				return true
-			}
+		if slices.ContainsFunc(graph[id], visit) {
+			return true
 		}
 		stack = stack[:len(stack)-1]
 		visited[id] = 2
 		return false
 	}
 
-	for _, slice := range slices {
+	for _, slice := range tasks {
 		if visited[slice.ID] == 0 {
 			cycle = nil
 			if visit(slice.ID) {

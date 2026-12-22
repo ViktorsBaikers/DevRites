@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -354,7 +353,7 @@ func compareProgress(base, current progressFingerprint) []string {
 	if base.PhaseOrdinal >= 0 && current.PhaseOrdinal >= 0 && current.PhaseOrdinal < base.PhaseOrdinal {
 		out = append(out, fmt.Sprintf("phase moved backward: %s -> %s", base.Phase, current.Phase))
 	}
-	sort.Strings(out)
+	slices.Sort(out)
 	return out
 }
 
@@ -435,12 +434,12 @@ func toSet(items []string) map[string]bool {
 }
 
 func sortSets(fp *progressFingerprint) {
-	sort.Strings(fp.CheckedAC)
-	sort.Strings(fp.MetGates)
-	sort.Strings(fp.AbandonedGates)
-	sort.Strings(fp.DoneSlices)
-	sort.Strings(fp.ResolvedQuestions)
-	sort.Strings(fp.PresentArtifacts)
+	slices.Sort(fp.CheckedAC)
+	slices.Sort(fp.MetGates)
+	slices.Sort(fp.AbandonedGates)
+	slices.Sort(fp.DoneSlices)
+	slices.Sort(fp.ResolvedQuestions)
+	slices.Sort(fp.PresentArtifacts)
 }
 
 const regressionUsage = "usage: devrites-engine check regression <slug> [--update [--allow-empty]]"

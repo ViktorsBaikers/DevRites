@@ -28,7 +28,7 @@ type Hazard struct {
 	Severity    string `json:"severity"`
 	Message     string `json:"message"`
 	Remediation string `json:"remediation"`
-	Refuse      bool   `json:"refuse,omitempty"`
+	Refuse      bool   `json:"refuse,omitzero"`
 }
 
 // GitFacts are physical identities reported by Git itself.

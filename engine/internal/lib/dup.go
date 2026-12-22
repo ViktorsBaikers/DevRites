@@ -26,6 +26,7 @@ package lib
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
@@ -35,6 +36,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -363,11 +365,8 @@ func dupAnchorSegments(key dupPairKey, anchors []dupAnchor, files []dupFile, min
 	if len(anchors) == 0 {
 		return nil
 	}
-	sort.Slice(anchors, func(i, j int) bool {
-		if anchors[i].aLine != anchors[j].aLine {
-			return anchors[i].aLine < anchors[j].aLine
-		}
-		return anchors[i].bLine < anchors[j].bLine
+	slices.SortFunc(anchors, func(x, y dupAnchor) int {
+		return cmp.Or(cmp.Compare(x.aLine, y.aLine), cmp.Compare(x.bLine, y.bLine))
 	})
 	var segs []dupSegment
 	start := 0
@@ -412,10 +411,7 @@ func dupAnchorSegments(key dupPairKey, anchors []dupAnchor, files []dupFile, min
 // ported from the embedding-detector playbook.
 func dupDistanceBoost(pathA, pathB string, seg dupSegment) float64 {
 	if pathA == pathB {
-		gap := seg.bStart - seg.aEnd
-		if gap < 0 {
-			gap = 0
-		}
+		gap := max(seg.bStart-seg.aEnd, 0)
 		steps := min(gap/dupSameFileStepLn, dupSameFileMaxStep)
 		if steps <= 0 {
 			return 0
@@ -459,7 +455,7 @@ func dupClusterUnitsCounted(segs []dupSegment, files []dupFile, steps *int) ([]d
 	}
 	var units []dupUnit
 	for f, list := range perFile {
-		sort.Slice(list, func(i, j int) bool { return list[i].start < list[j].start })
+		slices.SortFunc(list, func(a, b dupUnit) int { return cmp.Compare(a.start, b.start) })
 		var merged []dupUnit
 		for _, u := range list {
 			if n := len(merged); n > 0 && u.start <= merged[n-1].end+2 {
@@ -538,14 +534,14 @@ func dupClusterUnitsCounted(segs []dupSegment, files []dupFile, steps *int) ([]d
 	}
 	var clusters []dupCluster
 	for r, members := range groups {
-		sort.Ints(members)
+		slices.Sort(members)
 		c := dupCluster{units: members, score: best[r]}
 		var sb strings.Builder
 		var hashes []string
 		for _, u := range members {
 			hashes = append(hashes, files[units[u].file].path+"\x00"+units[u].contentHash)
 		}
-		sort.Strings(hashes)
+		slices.Sort(hashes)
 		for _, h := range hashes {
 			sb.WriteString(h)
 			sb.WriteByte('\n')
@@ -554,11 +550,8 @@ func dupClusterUnitsCounted(segs []dupSegment, files []dupFile, steps *int) ([]d
 		c.hash = hex.EncodeToString(sum[:])[:dupHashLength]
 		clusters = append(clusters, c)
 	}
-	sort.Slice(clusters, func(i, j int) bool {
-		if clusters[i].score != clusters[j].score {
-			return clusters[i].score > clusters[j].score
-		}
-		return clusters[i].hash < clusters[j].hash
+	slices.SortFunc(clusters, func(a, b dupCluster) int {
+		return cmp.Or(cmp.Compare(b.score, a.score), cmp.Compare(a.hash, b.hash))
 	})
 	return clusters, units, edges
 }
@@ -599,7 +592,7 @@ func dupHeaderLine(tokens string) bool {
 func dupChangedRanges(diff string) map[string][][2]int {
 	ranges := map[string][][2]int{}
 	var cur string
-	for _, line := range strings.Split(diff, "\n") {
+	for line := range strings.SplitSeq(diff, "\n") {
 		switch {
 		case strings.HasPrefix(line, "+++ "):
 			p := strings.TrimSpace(strings.TrimPrefix(line, "+++ "))
@@ -617,11 +610,10 @@ func dupChangedRanges(diff string) map[string][][2]int {
 			}
 			cur = strings.TrimPrefix(p, "b/")
 		case strings.HasPrefix(line, "@@") && cur != "":
-			i := strings.Index(line, "+")
-			if i < 0 {
+			_, rest, ok := strings.Cut(line, "+")
+			if !ok {
 				continue
 			}
-			rest := line[i+1:]
 			end := strings.IndexAny(rest, " @")
 			if end < 0 {
 				end = len(rest)
@@ -655,10 +647,8 @@ func dupLoadIgnore(path string) map[string]bool {
 	if err != nil {
 		return ignored
 	}
-	for _, line := range strings.Split(string(data), "\n") {
-		if i := strings.Index(line, "#"); i >= 0 {
-			line = line[:i]
-		}
+	for line := range strings.SplitSeq(string(data), "\n") {
+		line, _, _ = strings.Cut(line, "#")
 		if h := strings.TrimSpace(line); h != "" {
 			ignored[h] = true
 		}
@@ -753,7 +743,7 @@ func parseDupArgs(root string, args []string, stderr io.Writer) (dupOptions, int
 			opts.limit = n
 			i++
 		case "--exclude":
-			for _, entry := range strings.Split(argAt(args, i+1), ",") {
+			for entry := range strings.SplitSeq(argAt(args, i+1), ",") {
 				if entry = strings.TrimSpace(entry); entry != "" {
 					opts.exclude = append(opts.exclude, strings.TrimSuffix(entry, "/")+"/")
 				}
@@ -804,7 +794,7 @@ func RunCheckDup(root string, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	var paths []string
-	for _, p := range strings.Split(strings.TrimRight(string(listed), "\x00"), "\x00") {
+	for p := range strings.SplitSeq(strings.TrimRight(string(listed), "\x00"), "\x00") {
 		if p != "" && dupScannable(p, opts.exclude) {
 			paths = append(paths, p)
 		}
@@ -817,7 +807,7 @@ func RunCheckDup(root string, args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stderr, "dup: %v\n", uerr)
 			return 2
 		}
-		for _, p := range strings.Split(string(out), "\x00") {
+		for p := range strings.SplitSeq(string(out), "\x00") {
 			if p != "" && dupScannable(p, opts.exclude) {
 				untracked = append(untracked, p)
 				paths = append(paths, p)
@@ -979,16 +969,16 @@ func RunCheckDup(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	for i, c := range shown {
 		fmt.Fprintf(stdout, "cluster %d (%s) score %.2f:\n", i+1, c.hash, c.score)
-		members := append([]int(nil), c.units...)
-		sort.Slice(members, func(a, b int) bool {
-			ua, ub := units[members[a]], units[members[b]]
+		members := slices.Clone(c.units)
+		slices.SortFunc(members, func(a, b int) int {
+			ua, ub := units[a], units[b]
 			if ua.changed != ub.changed {
-				return ua.changed
+				if ua.changed {
+					return -1
+				}
+				return 1
 			}
-			if files[ua.file].path != files[ub.file].path {
-				return files[ua.file].path < files[ub.file].path
-			}
-			return ua.start < ub.start
+			return cmp.Or(cmp.Compare(files[ua.file].path, files[ub.file].path), cmp.Compare(ua.start, ub.start))
 		})
 		for _, u := range members {
 			unit := units[u]
@@ -1040,7 +1030,7 @@ func dupDetect(files []dupFile, opts dupOptions) ([]dupCluster, []dupUnit) {
 		if len(list) > dupMaxPostings {
 			continue // boilerplate shingle (e.g. brace runs) — no signal
 		}
-		for i := 0; i < len(list); i++ {
+		for i := range list {
 			for j := i + 1; j < len(list); j++ {
 				a, b := list[i], list[j]
 				if a.file > b.file || a.file == b.file && a.line > b.line {
@@ -1178,7 +1168,7 @@ func dupReadIndex(repo string, exclude []string) ([]dupFile, int, int, error) {
 	}
 	var paths, oids []string
 	var input strings.Builder
-	for _, entry := range strings.Split(string(listing), "\x00") {
+	for entry := range strings.SplitSeq(string(listing), "\x00") {
 		if entry == "" {
 			continue
 		}

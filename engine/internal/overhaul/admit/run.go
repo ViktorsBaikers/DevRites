@@ -11,14 +11,15 @@
 package admit
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf16"
@@ -169,7 +170,7 @@ func sortedVals(s map[string]any) []any {
 	for _, v := range s {
 		out = append(out, v)
 	}
-	sort.Slice(out, func(i, j int) bool { return records.PyStr(out[i]) < records.PyStr(out[j]) })
+	slices.SortFunc(out, func(a, b any) int { return cmp.Compare(records.PyStr(a), records.PyStr(b)) })
 	return out
 }
 
@@ -275,9 +276,7 @@ func receipt(run, path, observed string, hasObserved bool, stdout io.Writer) (in
 			allowed := map[string]any{}
 			for _, t := range ovio.List(plan["tasks"]) {
 				if tm := ovio.Obj(t); eq(tm["id"], x["task_id"]) {
-					for k, p := range strSet(ovio.List(tm["allowed_paths"])) {
-						allowed[k] = p
-					}
+					maps.Copy(allowed, strSet(ovio.List(tm["allowed_paths"])))
 				}
 			}
 			claimed := strSet(ovio.List(rc["changed_paths"]))
@@ -299,7 +298,7 @@ func receipt(run, path, observed string, hasObserved bool, stdout io.Writer) (in
 				}
 				text := strings.NewReplacer("\r\n", "\n", "\r", "\n").Replace(string(b)) // universal newlines
 				seen := map[string]any{}
-				for _, ln := range strings.Split(text, "\n") {
+				for ln := range strings.SplitSeq(text, "\n") {
 					if ln = strings.TrimSpace(ln); ln != "" {
 						seen[records.Repr(ln)] = ln
 					}

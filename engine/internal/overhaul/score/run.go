@@ -6,6 +6,7 @@
 package score
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -15,7 +16,6 @@ import (
 	"math/big"
 	"os"
 	"slices"
-	"sort"
 
 	"github.com/devrites/devrites/internal/overhaul/ovio"
 )
@@ -473,7 +473,7 @@ func score(rubric, results, gates map[string]any) (map[string]any, error) {
 		}
 	}
 	if len(unknown) > 0 {
-		sort.Strings(unknown)
+		slices.Sort(unknown)
 		return nil, fmt.Errorf("results for controls not in rubric: %v", unknown)
 	}
 
@@ -628,7 +628,7 @@ func score(rubric, results, gates map[string]any) (map[string]any, error) {
 		verdict = "MEETS_TARGETS_WITH_APPROVED_DEGRADATION"
 	}
 	excluded := slices.AppendSeq([]string{}, maps.Keys(sp.excluded))
-	sort.Strings(excluded)
+	slices.Sort(excluded)
 
 	return map[string]any{
 		"schema": "overhaul.scorecard/1", "calculation": calc, "subject": results["subject"],
@@ -657,10 +657,7 @@ func compare(rubric, a, b map[string]any) (map[string]any, error) {
 	rows := []any{}
 	for _, id := range slices.Sorted(maps.Keys(before)) {
 		if before[id] != after[id] {
-			kind := transitions[[2]string{before[id], after[id]}]
-			if kind == "" {
-				kind = "status-change"
-			}
+			kind := cmp.Or(transitions[[2]string{before[id], after[id]}], "status-change")
 			rows = append(rows, map[string]any{"control": id, "from": before[id], "to": after[id], "kind": kind})
 		}
 	}

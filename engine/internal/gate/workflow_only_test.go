@@ -26,7 +26,7 @@ func workflowAdmissionFixture(slug string) string {
 		{"WA-FIX-FCHECK", "failure-fixture", "setup fault expected"},
 	} {
 		text += "\n## " + ref.id + "\nDevRites workflow reference: " + ref.kind + "\n\n| Field | Value |\n| --- | --- |\n"
-		for _, key := range strings.Fields(ref.keys) {
+		for key := range strings.FieldsSeq(ref.keys) {
 			text += "| " + key + " | `Concrete fixture assertion` |\n"
 		}
 	}

@@ -197,7 +197,7 @@ func writeHandoffWaves(root, slug string, stdout io.Writer) {
 func deadEnds(data []byte) []string {
 	var ends []string
 	inSection := false
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range strings.SplitSeq(string(data), "\n") {
 		trimmed := strings.TrimSpace(line)
 		rest := strings.TrimLeft(trimmed, "#")
 		if level := len(trimmed) - len(rest); level > 0 && (rest == "" || rest[0] == ' ' || rest[0] == '\t') {

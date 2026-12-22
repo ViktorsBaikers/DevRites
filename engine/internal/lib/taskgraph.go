@@ -1,14 +1,15 @@
 package lib
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -502,11 +503,7 @@ func hubAdvisories(graph TaskGraphResult, paths map[string][]string, serial map[
 				}
 			}
 		}
-		ids := make([]string, 0, len(set))
-		for id := range set {
-			ids = append(ids, id)
-		}
-		sort.Strings(ids)
+		ids := slices.Sorted(maps.Keys(set))
 		writers[key] = ids
 	}
 	hubs := make([]string, 0, len(writers))
@@ -515,11 +512,8 @@ func hubAdvisories(graph TaskGraphResult, paths map[string][]string, serial map[
 			hubs = append(hubs, p)
 		}
 	}
-	sort.Slice(hubs, func(i, j int) bool {
-		if len(writers[hubs[i]]) != len(writers[hubs[j]]) {
-			return len(writers[hubs[i]]) > len(writers[hubs[j]])
-		}
-		return hubs[i] < hubs[j]
+	slices.SortFunc(hubs, func(a, b string) int {
+		return cmp.Or(cmp.Compare(len(writers[b]), len(writers[a])), cmp.Compare(a, b))
 	})
 	lines := make([]string, len(hubs))
 	for i, p := range hubs {

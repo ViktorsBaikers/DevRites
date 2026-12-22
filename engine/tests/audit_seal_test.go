@@ -310,7 +310,7 @@ func TestAuditSealRequiresRunnableGateOriginWithoutReexecution(t *testing.T) {
 					t.Fatalf("approved gate execution: exit=%d stdout=%q stderr=%q", code, out, errOut)
 				}
 				var origin string
-				for _, line := range strings.Split(out, "\n") {
+				for line := range strings.SplitSeq(out, "\n") {
 					if path, ok := strings.CutPrefix(line, "transcript: "); ok {
 						if origin != "" {
 							t.Fatalf("expected one executed gate origin: %q", out)
@@ -636,7 +636,7 @@ func auditSealWorkspaceRetained(t *testing.T, root string) {
 
 func auditSealCLI(t *testing.T, root string, args ...string) (string, string, int) {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, binPath, args...)
 	cmd.WaitDelay = 2 * time.Second
@@ -649,8 +649,8 @@ func auditSealCLI(t *testing.T, root string, args ...string) (string, string, in
 	}
 	code := 0
 	if err != nil {
-		var exit *exec.ExitError
-		if !errors.As(err, &exit) {
+		exit, ok := errors.AsType[*exec.ExitError](err)
+		if !ok {
 			t.Fatalf("CLI %v: %v", args, err)
 		}
 		code = exit.ExitCode()

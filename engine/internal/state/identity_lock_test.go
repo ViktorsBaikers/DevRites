@@ -71,9 +71,7 @@ func TestFeatureIdentityLockSharesExistingWriterExclusion(t *testing.T) {
 	var workers sync.WaitGroup
 	var active, value atomic.Int32
 	for i := range count {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
+		workers.Go(func() {
 			lock := WithFeatureIdentityLockIn
 			if i%2 == 0 {
 				lock = WithFeatureLockIn
@@ -89,7 +87,7 @@ func TestFeatureIdentityLockSharesExistingWriterExclusion(t *testing.T) {
 			}); err != nil {
 				t.Errorf("lock: %v", err)
 			}
-		}()
+		})
 	}
 	workers.Wait()
 	if got := value.Load(); got != count {

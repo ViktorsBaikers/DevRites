@@ -21,7 +21,7 @@ func generations(t *testing.T, run string) []string {
 
 func TestPruneKeepsCurrentAndPrevious(t *testing.T) {
 	f := newFixture(t)
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		f.mustPublish(f.records())
 	}
 	if got := generations(t, f.run); len(got) != 5 {
@@ -44,7 +44,7 @@ func TestPruneKeepsCurrentAndPrevious(t *testing.T) {
 
 func TestPruneKeepWindowAndGuards(t *testing.T) {
 	f := newFixture(t)
-	for i := 0; i < 5; i++ {
+	for range 5 {
 		f.mustPublish(f.records())
 	}
 	if code, _, _ := f.cmd("prune", f.run, "--keep", "1"); code != 2 {

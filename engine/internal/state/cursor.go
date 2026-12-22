@@ -1,7 +1,8 @@
 package state
 
 import (
-	"sort"
+	"maps"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -40,11 +41,7 @@ type CursorKeyAlias struct {
 
 // CursorKeyAliases returns compatibility keys in deterministic order.
 func CursorKeyAliases() []CursorKeyAlias {
-	aliases := make([]string, 0, len(cursorKeyAliases))
-	for alias := range cursorKeyAliases {
-		aliases = append(aliases, alias)
-	}
-	sort.Strings(aliases)
+	aliases := slices.Sorted(maps.Keys(cursorKeyAliases))
 	out := make([]CursorKeyAlias, 0, len(aliases))
 	for _, alias := range aliases {
 		out = append(out, CursorKeyAlias{Alias: alias, Canonical: cursorKeyAliases[alias]})
@@ -84,25 +81,25 @@ func CursorField(lines []string, key string) (string, bool) {
 // the reader cannot read back is declined too.
 func SetCursorField(lines []string, key, value string) ([]string, bool) {
 	if strings.ContainsAny(value, "\r\n") {
-		return append([]string(nil), lines...), false
+		return slices.Clone(lines), false
 	}
 	structural, ok := structuralCursorLines(lines)
 	if !ok {
-		return append([]string(nil), lines...), false
+		return slices.Clone(lines), false
 	}
 	out, ok := setCursorField(lines, structural, key, value)
 	if !ok {
 		return out, false
 	}
 	if !cursorReadable(out, key, value) {
-		return append([]string(nil), lines...), false
+		return slices.Clone(lines), false
 	}
 	return out, true
 }
 
 func setCursorField(lines, structural []string, key, value string) ([]string, bool) {
 	want := normalizeCursorKey(key)
-	out := append([]string(nil), lines...)
+	out := slices.Clone(lines)
 	for i, line := range structural {
 		gotKey, _, kind, ok := parseCursorLine(line)
 		if !ok || normalizeCursorKey(gotKey) != want {
@@ -134,11 +131,11 @@ func setCursorField(lines, structural []string, key, value string) ([]string, bo
 // document unchanged.
 func UpsertCursorField(lines []string, key, value string) []string {
 	if strings.ContainsAny(value, "\r\n") {
-		return append([]string(nil), lines...)
+		return slices.Clone(lines)
 	}
 	structural, ok := structuralCursorLines(lines)
 	if !ok {
-		return append([]string(nil), lines...)
+		return slices.Clone(lines)
 	}
 	var candidate []string
 	if strings.Contains(value, "|") {
@@ -146,16 +143,16 @@ func UpsertCursorField(lines []string, key, value string) []string {
 	} else if out, ok := setCursorField(lines, structural, key, value); ok {
 		candidate = out
 	} else if lastTable := lastCursorTableRow(structural); lastTable >= 0 {
-		candidate = append(append([]string(nil), lines...), "")
+		candidate = append(slices.Clone(lines), "")
 		copy(candidate[lastTable+2:], candidate[lastTable+1:])
 		candidate[lastTable+1] = "| " + key + " | " + value + " |"
 	} else {
-		candidate = append(append([]string(nil), lines...), "- "+key+": "+value)
+		candidate = append(slices.Clone(lines), "- "+key+": "+value)
 	}
 	if cursorReadable(candidate, key, value) {
 		return candidate
 	}
-	return append([]string(nil), lines...)
+	return slices.Clone(lines)
 }
 
 // lastCursorTableRow returns the index of the final table row inside the
@@ -200,7 +197,7 @@ func cursorReadable(lines []string, key, value string) bool {
 func DeleteCursorField(lines []string, key string) []string {
 	structural, ok := structuralCursorLines(lines)
 	if !ok {
-		return append([]string(nil), lines...)
+		return slices.Clone(lines)
 	}
 	want := normalizeCursorKey(key)
 	out := make([]string, 0, len(lines))
@@ -250,10 +247,10 @@ func CursorForm(lines []string) string {
 func ConvertCursorToTable(lines []string) ([]string, bool) {
 	structural, ok := structuralCursorLines(lines)
 	if !ok {
-		return append([]string(nil), lines...), false
+		return slices.Clone(lines), false
 	}
 	changed := false
-	out := append([]string(nil), lines...)
+	out := slices.Clone(lines)
 	for i, line := range structural {
 		key, value, kind, ok := parseCursorLine(line)
 		if !ok || kind != cursorLineLegacy {

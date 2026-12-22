@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -33,10 +33,10 @@ func SliceKey(workspace, id string) string {
 	return workspace + "/" + id
 }
 
-func normalizeSlices(controller string, slices []SlicePaths, root string) ([]SlicePaths, error) {
-	normalized := make([]SlicePaths, 0, len(slices))
-	seen := make(map[string]bool, len(slices))
-	for _, item := range slices {
+func normalizeSlices(controller string, items []SlicePaths, root string) ([]SlicePaths, error) {
+	normalized := make([]SlicePaths, 0, len(items))
+	seen := make(map[string]bool, len(items))
+	for _, item := range items {
 		if err := validateSliceID(item.ID); err != nil {
 			return nil, err
 		}
@@ -130,7 +130,7 @@ func validateSlicePaths(paths []string, label, root string) ([]string, error) {
 			// Check every component, not just the leaf: a symlinked directory
 			// in the chain would let a worktree write outside itself.
 			cur := root
-			for _, seg := range strings.Split(path, "/") {
+			for seg := range strings.SplitSeq(path, "/") {
 				cur = filepath.Join(cur, seg)
 				info, err := os.Lstat(cur)
 				if err != nil {
@@ -146,13 +146,13 @@ func validateSlicePaths(paths []string, label, root string) ([]string, error) {
 }
 
 // CheckPathDisjoint returns slice ids when every pair of path sets is disjoint.
-func CheckPathDisjoint(slices []SlicePaths, root string) ([]string, error) {
-	if len(slices) < 2 {
+func CheckPathDisjoint(items []SlicePaths, root string) ([]string, error) {
+	if len(items) < 2 {
 		return nil, fmt.Errorf("need at least two slices to check path-disjoint eligibility")
 	}
 	owners := make(map[string][]string)
-	ids := make([]string, 0, len(slices))
-	for index, item := range slices {
+	ids := make([]string, 0, len(items))
+	for index, item := range items {
 		label := fmt.Sprintf("slice %d", index)
 		if item.ID != "" {
 			label = fmt.Sprintf("slice %q", SliceKey(item.Workspace, item.ID))
@@ -195,7 +195,7 @@ func CheckPathDisjoint(slices []SlicePaths, root string) ([]string, error) {
 		}
 	}
 	if len(overlaps) > 0 {
-		sort.Strings(overlaps)
+		slices.Sort(overlaps)
 		return nil, fmt.Errorf("%w: %s", ErrPathOverlap, strings.Join(overlaps, "; "))
 	}
 	return ids, nil

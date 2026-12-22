@@ -1030,9 +1030,9 @@ func assertObservationFailure(t *testing.T, err error, want ObservationFailure, 
 	if err == nil || err.Error() != wantMessage {
 		t.Fatalf("error = %v, want %q", err, wantMessage)
 	}
-	var failure ObservationFailure
-	if !errors.As(err, &failure) || failure != want {
-		t.Fatalf("errors.As(%v) = %q, want %q", err, failure, want)
+	failure, ok := errors.AsType[ObservationFailure](err)
+	if !ok || failure != want {
+		t.Fatalf("errors.AsType(%v) = %q, want %q", err, failure, want)
 	}
 }
 

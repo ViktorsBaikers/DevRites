@@ -2,6 +2,7 @@ package gitenv
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 )
 
@@ -25,7 +26,7 @@ func TestSanitizeRemovesGitTargetingVariables(t *testing.T) {
 		"git_config_value_12=/poison",
 		"git_dir=/case-insensitive-poison",
 	)
-	original := append([]string(nil), environ...)
+	original := slices.Clone(environ)
 
 	got := Sanitize(environ)
 	want := []string{"PATH=/bin", "GIT_AUTHOR_NAME=DevRites Test", "git_custom_keep=retained"}

@@ -111,7 +111,7 @@ func validatePublishPath(rel string) error {
 	if !filepath.IsLocal(rel) || rel == "." || filepath.Clean(rel) != rel {
 		return fmt.Errorf("invalid publication path %q", rel)
 	}
-	for _, name := range strings.Split(filepath.ToSlash(rel), "/") {
+	for name := range strings.SplitSeq(filepath.ToSlash(rel), "/") {
 		if name == "" || name == "." || name == ".." || strings.ContainsAny(name, "\\:\x00") || strings.HasSuffix(name, ".") || strings.HasSuffix(name, " ") {
 			return fmt.Errorf("invalid publication component %q", name)
 		}
@@ -133,7 +133,7 @@ func openPublishParent(root *os.Root, rel string) (*os.File, error) {
 	if rel == "." {
 		return parent, nil
 	}
-	for _, name := range strings.Split(filepath.ToSlash(rel), "/") {
+	for name := range strings.SplitSeq(filepath.ToSlash(rel), "/") {
 		next, err := nativePublishOpen(parent, name, true, false)
 		_ = parent.Close()
 		if err != nil {

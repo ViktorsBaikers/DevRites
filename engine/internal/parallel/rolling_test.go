@@ -563,7 +563,7 @@ func TestValidateLeaseRollingBounds(t *testing.T) {
 	t.Parallel()
 	integrate := func(n int) func(*Lease) {
 		return func(l *Lease) {
-			for i := 0; i < n; i++ {
+			for i := range n {
 				l.Slices[i].WrightStatus = WrightIntegrated
 			}
 		}

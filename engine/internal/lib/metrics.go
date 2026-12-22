@@ -3,12 +3,13 @@ package lib
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -33,7 +34,7 @@ type metricEvent struct {
 	Phase         string `json:"phase"`
 	Event         string `json:"event"`
 	Role          string `json:"role,omitempty"`
-	Bytes         int64  `json:"bytes,omitempty"`
+	Bytes         int64  `json:"bytes,omitzero"`
 	Note          string `json:"note,omitempty"`
 	ContextStatus string `json:"context_status,omitempty"`
 }
@@ -226,13 +227,13 @@ func metricsSummary(root string, args []string, stdout, stderr io.Writer) int {
 	reader := bufio.NewReader(f)
 	for {
 		raw, readErr := reader.ReadString('\n')
-		if readErr != nil && readErr != io.EOF {
+		if readErr != nil && !errors.Is(readErr, io.EOF) {
 			fmt.Fprintf(stderr, "metrics: ledger unreadable after %d events: %v\n", totalEvents, readErr)
 			return 2
 		}
 		line := strings.TrimSpace(raw)
 		if line == "" {
-			if readErr == io.EOF {
+			if errors.Is(readErr, io.EOF) {
 				break
 			}
 			continue
@@ -301,11 +302,7 @@ func metricsSummary(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "metrics: no events recorded for %s\n", slug)
 		return 0
 	}
-	ordered := make([]string, 0, len(phases))
-	for phase := range phases {
-		ordered = append(ordered, phase)
-	}
-	sort.Strings(ordered)
+	ordered := slices.Sorted(maps.Keys(phases))
 	fmt.Fprintf(stdout, "metrics summary: %s\n", slug)
 	for _, phase := range ordered {
 		agg := phases[phase]
@@ -313,15 +310,11 @@ func metricsSummary(root string, args []string, stdout, stderr io.Writer) int {
 		for kind, n := range agg.byKind {
 			kinds = append(kinds, fmt.Sprintf("%s=%d", kind, n))
 		}
-		sort.Strings(kinds)
+		slices.Sort(kinds)
 		fmt.Fprintf(stdout, "  %-10s events=%d bytes=%d (%s)\n", phase, agg.events, agg.bytes, strings.Join(kinds, " "))
 	}
 	if len(roles) > 0 {
-		orderedRoles := make([]string, 0, len(roles))
-		for role := range roles {
-			orderedRoles = append(orderedRoles, role)
-		}
-		sort.Strings(orderedRoles)
+		orderedRoles := slices.Sorted(maps.Keys(roles))
 		fmt.Fprintln(stdout, "  roles:")
 		for _, role := range orderedRoles {
 			agg := roles[role]
@@ -331,7 +324,7 @@ func metricsSummary(root string, args []string, stdout, stderr io.Writer) int {
 				for outcome, n := range agg.outcomes {
 					tally = append(tally, fmt.Sprintf("%s=%d", outcome, n))
 				}
-				sort.Strings(tally)
+				slices.Sort(tally)
 				fmt.Fprintf(stdout, " outcomes: %s", strings.Join(tally, " "))
 			}
 			if len(agg.returns) > 0 {
@@ -467,11 +460,7 @@ func sliceCostSummary(root, slug string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "metrics: no slice-tagged dispatch waves for %s\n", slug)
 		return 0
 	}
-	ids := make([]string, 0, len(per))
-	for id := range per {
-		ids = append(ids, id)
-	}
-	sort.Strings(ids)
+	ids := slices.Sorted(maps.Keys(per))
 	for _, id := range ids {
 		c := per[id]
 		minutes := "n/a"

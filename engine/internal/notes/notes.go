@@ -9,12 +9,14 @@ package notes
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -155,10 +157,8 @@ func ValidateSubject(subject string) error {
 	if strings.HasPrefix(subject, "/") || regexp.MustCompile(`^[A-Za-z]:[\\/]`).MatchString(subject) || strings.HasPrefix(subject, `\\`) {
 		return fmt.Errorf("SUBJECT must be repository-relative, not absolute: %q", subject)
 	}
-	for _, seg := range strings.FieldsFunc(subject, func(r rune) bool { return r == '/' || r == '\\' }) {
-		if seg == ".." {
-			return fmt.Errorf("SUBJECT must not contain traversal: %q", subject)
-		}
+	if slices.Contains(strings.FieldsFunc(subject, func(r rune) bool { return r == '/' || r == '\\' }), "..") {
+		return fmt.Errorf("SUBJECT must not contain traversal: %q", subject)
 	}
 	return nil
 }
@@ -309,7 +309,7 @@ func fileHasQuote(path, quote string) fileRead {
 	defer func() { _ = f.Close() }()
 	br := bufio.NewReaderSize(f, 64<<10)
 	head, err := br.Peek(512)
-	if err != nil && err != io.EOF && err != bufio.ErrBufferFull {
+	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, bufio.ErrBufferFull) {
 		return fileRead{state: readDeclined, reason: "read failed: " + err.Error()}
 	}
 	if bytes.IndexByte(head, 0) >= 0 {
@@ -325,15 +325,15 @@ func fileHasQuote(path, quote string) fileRead {
 	)
 	for {
 		n, rerr := br.Read(chunk)
-		if rerr != nil && rerr != io.EOF {
+		if rerr != nil && !errors.Is(rerr, io.EOF) {
 			return fileRead{state: readDeclined, reason: "read failed: " + rerr.Error()}
 		}
-		eof := rerr == io.EOF
+		eof := errors.Is(rerr, io.EOF)
 		raw := append(carry, chunk[:n]...)
 		carry = nil
 		for i := 0; i < len(raw); {
 			if !eof && !utf8.FullRune(raw[i:]) {
-				carry = append([]byte(nil), raw[i:]...)
+				carry = bytes.Clone(raw[i:])
 				break
 			}
 			r, size := utf8.DecodeRune(raw[i:])
@@ -562,7 +562,7 @@ func RemoveEntry(text, newline string, note *Note) string {
 			break
 		}
 	}
-	kept := append([]string{}, lines[:note.Line-1]...)
+	kept := slices.Clone(lines[:note.Line-1])
 	kept = append(kept, lines[end:]...)
 	out := strings.Join(kept, "\n")
 	if newline == "\r\n" {

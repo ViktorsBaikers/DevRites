@@ -19,9 +19,9 @@ type workflowPhase struct {
 	TransitionRight     string               `json:"transitionRight"`
 	RequiredSections    []state.Section      `json:"requiredSections,omitempty"`
 	WorkspaceRequired   []state.ArtifactPath `json:"workspaceRequired"`
-	ProofRequired       bool                 `json:"proofRequired,omitempty"`
-	BlocksOpenQuestions bool                 `json:"blocksOpenQuestions,omitempty"`
-	Shippable           bool                 `json:"shippable,omitempty"`
+	ProofRequired       bool                 `json:"proofRequired,omitzero"`
+	BlocksOpenQuestions bool                 `json:"blocksOpenQuestions,omitzero"`
+	Shippable           bool                 `json:"shippable,omitzero"`
 }
 
 func workflowPhases() []workflowPhase {

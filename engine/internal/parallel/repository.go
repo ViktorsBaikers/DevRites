@@ -2,9 +2,10 @@ package parallel
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 
 	"github.com/devrites/devrites/internal/state"
 )
@@ -96,11 +97,7 @@ func controlLeases(devritesRoot string) ([]repositoryLease, error) {
 			roots[filepath.Join(path, ".devrites")] = true
 		}
 	}
-	ordered := make([]string, 0, len(roots))
-	for path := range roots {
-		ordered = append(ordered, path)
-	}
-	sort.Strings(ordered)
+	ordered := slices.Sorted(maps.Keys(roots))
 	var leases []repositoryLease
 	for _, control := range ordered {
 		work := filepath.Join(control, "work")

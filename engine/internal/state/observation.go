@@ -1,6 +1,8 @@
 package state
 
 import (
+	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -9,7 +11,6 @@ import (
 	"path"
 	"path/filepath"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/devrites/devrites/internal/devritespaths"
@@ -82,7 +83,7 @@ func (f ArtifactFact) Path() ArtifactPath { return f.path }
 
 func (f ArtifactFact) State() ArtifactState { return f.state }
 
-func (f ArtifactFact) Bytes() []byte { return copyArtifactBytes(f.bytes) }
+func (f ArtifactFact) Bytes() []byte { return bytes.Clone(f.bytes) }
 
 func (f ArtifactFact) Diagnostic() (ArtifactDiagnostic, bool) {
 	if f.code == "" {
@@ -107,7 +108,7 @@ type RootFile struct {
 // RootFiles lists the workspace root's regular files so a consumer can judge
 // placement without acquiring the directory itself.
 func (o *WorkspaceObservation) RootFiles() []RootFile {
-	return append([]RootFile(nil), o.rootFiles...)
+	return slices.Clone(o.rootFiles)
 }
 
 func (o *WorkspaceObservation) Slug() string { return o.slug }
@@ -175,17 +176,8 @@ func (o *WorkspaceObservation) Missing(required []ArtifactPath) ([]ArtifactPath,
 }
 
 func cloneArtifactFact(fact ArtifactFact) ArtifactFact {
-	fact.bytes = copyArtifactBytes(fact.bytes)
+	fact.bytes = bytes.Clone(fact.bytes)
 	return fact
-}
-
-func copyArtifactBytes(raw []byte) []byte {
-	if raw == nil {
-		return nil
-	}
-	copied := make([]byte, len(raw))
-	copy(copied, raw)
-	return copied
 }
 
 type observationStage uint8
@@ -389,7 +381,7 @@ func readRootFiles(root *os.Root) ([]RootFile, error) {
 		}
 		files = append(files, RootFile{Name: entry.Name(), Bytes: info.Size()})
 	}
-	sort.Slice(files, func(i, j int) bool { return files[i].Name < files[j].Name })
+	slices.SortFunc(files, func(a, b RootFile) int { return cmp.Compare(a.Name, b.Name) })
 	return files, nil
 }
 
@@ -581,7 +573,7 @@ func observeArtifact(location artifactLocation, callback observationCallback) (A
 		return diagnosticFact(location.path, ArtifactUnsafe, DiagnosticFileTooLarge), snapshot, nil
 	}
 	state, code := classifyArtifact(raw)
-	return ArtifactFact{path: location.path, state: state, bytes: copyArtifactBytes(raw), code: code}, snapshot, nil
+	return ArtifactFact{path: location.path, state: state, bytes: bytes.Clone(raw), code: code}, snapshot, nil
 }
 
 func artifactFailureResult(path ArtifactPath, snapshot artifactSnapshot, unchanged bool, cause error) (ArtifactFact, artifactSnapshot, error) {
@@ -651,7 +643,7 @@ func classifyArtifact(raw []byte) (ArtifactState, DiagnosticCode) {
 		return ArtifactMalformed, DiagnosticMalformedMarkdown
 	}
 	body := stripFrontmatter(raw)
-	for _, line := range strings.Split(string(body), "\n") {
+	for line := range strings.SplitSeq(string(body), "\n") {
 		if !blankOrHash(strings.TrimSpace(line)) {
 			return ArtifactPresent, ""
 		}

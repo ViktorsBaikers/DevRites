@@ -144,12 +144,10 @@ func TestPublishDirConcurrentPublishers(t *testing.T) {
 	results := make(chan result, count)
 	var workers sync.WaitGroup
 	for i, stage := range stages {
-		workers.Add(1)
-		go func() {
-			defer workers.Done()
+		workers.Go(func() {
 			published, err := PublishDirNoReplace(root, stage, filepath.Join("work", "target"))
 			results <- result{i, published, err}
-		}()
+		})
 	}
 	workers.Wait()
 	close(results)

@@ -4,11 +4,12 @@ import (
 	"bufio"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 )
 
@@ -54,7 +55,7 @@ func SelectAffected(changed []string) AffectedSelection {
 		seen[dir] = true
 		pkgs = append(pkgs, dir)
 	}
-	sort.Strings(pkgs)
+	slices.Sort(pkgs)
 	if len(pkgs) == 0 {
 		return AffectedSelection{Widen: true, Reason: "no Go package affected"}
 	}
@@ -107,7 +108,7 @@ func runGoListDeps(moduleRoot string) ([]pkgDeps, error) {
 		}
 		row := pkgDeps{Dir: parts[0], Import: parts[1]}
 		for _, field := range parts[2:] {
-			for _, imp := range strings.Split(field, ",") {
+			for imp := range strings.SplitSeq(field, ",") {
 				if imp = strings.TrimSpace(imp); imp != "" {
 					row.Deps = append(row.Deps, imp)
 				}
@@ -142,7 +143,7 @@ func expandDependents(selected []string, rows []pkgDeps) []string {
 		}
 	}
 	seen := map[string]bool{}
-	queue := append([]string(nil), selected...)
+	queue := slices.Clone(selected)
 	for _, s := range selected {
 		seen[s] = true
 	}
@@ -156,12 +157,7 @@ func expandDependents(selected []string, rows []pkgDeps) []string {
 			}
 		}
 	}
-	out := make([]string, 0, len(seen))
-	for imp := range seen {
-		out = append(out, imp)
-	}
-	sort.Strings(out)
-	return out
+	return slices.Sorted(maps.Keys(seen))
 }
 
 // locateSelection resolves selected repository-relative dirs to one module root

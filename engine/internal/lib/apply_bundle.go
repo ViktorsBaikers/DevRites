@@ -1,6 +1,7 @@
 package lib
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -12,7 +13,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/devrites/devrites/internal/acceptance"
@@ -271,7 +271,7 @@ func collectBundleTargets(slug string, bundles []candidateBundle) ([]*bundleTarg
 	for _, target := range byRel {
 		targets = append(targets, target)
 	}
-	sort.Slice(targets, func(i, j int) bool { return targets[i].rel < targets[j].rel })
+	slices.SortFunc(targets, func(a, b *bundleTarget) int { return cmp.Compare(a.rel, b.rel) })
 	return targets, retired, problems
 }
 
@@ -349,7 +349,7 @@ func applyHunks(base string, hunks []candidateHunk) (string, []string) {
 		}
 		spans = append(spans, span{start, start + len(hunk.OldText), hunk})
 	}
-	sort.Slice(spans, func(i, j int) bool { return spans[i].start < spans[j].start })
+	slices.SortFunc(spans, func(a, b span) int { return cmp.Compare(a.start, b.start) })
 	for i := 1; i < len(spans); i++ {
 		if spans[i].start < spans[i-1].end {
 			problems = append(problems, fmt.Sprintf("hunks %s and %s overlap", spans[i-1].hunk.ID, spans[i].hunk.ID))

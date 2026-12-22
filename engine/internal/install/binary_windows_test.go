@@ -58,8 +58,8 @@ func TestWindowsInstalledEngineUninstall(t *testing.T) {
 			cmd := exec.Command(launch, args...)
 			out, err := cmd.CombinedOutput()
 			if refused {
-				var exit *exec.ExitError
-				if !errors.As(err, &exit) || exit.ExitCode() != 1 {
+				exit, ok := errors.AsType[*exec.ExitError](err)
+				if !ok || exit.ExitCode() != 1 {
 					t.Fatalf("direct uninstall error=%v output=%s, want exit 1", err, out)
 				}
 				for _, advice := range []string{"running engine binary", "npx devrites@latest uninstall", "--keep-binary"} {

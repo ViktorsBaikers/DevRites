@@ -1,6 +1,7 @@
 package lib
 
 import (
+	"cmp"
 	"regexp"
 	"strings"
 )
@@ -39,13 +40,7 @@ func ScanHTMLIDs(html string) []string {
 	seen := make(map[string]struct{}, len(matches))
 	ids := make([]string, 0, len(matches))
 	for _, m := range matches {
-		id := m[1]
-		if id == "" {
-			id = m[2]
-		}
-		if id == "" {
-			id = m[3]
-		}
+		id := cmp.Or(m[1], m[2], m[3])
 		id = strings.TrimSpace(id)
 		if id == "" {
 			continue
@@ -108,7 +103,7 @@ func extractMarkdownSection(md, heading string) string {
 func parseMarkdownFirstColumnIDs(section string) []string {
 	var ids []string
 	seen := make(map[string]struct{})
-	for _, line := range strings.Split(section, "\n") {
+	for line := range strings.SplitSeq(section, "\n") {
 		line = strings.TrimSpace(line)
 		if !strings.HasPrefix(line, "|") {
 			continue

@@ -1,12 +1,13 @@
 package lib
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"time"
 
@@ -174,7 +175,7 @@ func compareDriftFallback(workspace, binding string, stdout io.Writer) int {
 		return 0
 	}
 	recorded := ""
-	for _, line := range strings.Split(string(masked), "\n") {
+	for line := range strings.SplitSeq(string(masked), "\n") {
 		if strings.Contains(line, "Readiness inputs SHA-256: ") {
 			recorded = strings.TrimSpace(line)
 		}
@@ -229,7 +230,7 @@ func diffInputs(base, current []gate.ReadinessInputDigest) []driftDiff {
 			diffs = append(diffs, driftDiff{Path: b.Path, Kind: kind})
 		}
 	}
-	sort.Slice(diffs, func(i, j int) bool { return diffs[i].Path < diffs[j].Path })
+	slices.SortFunc(diffs, func(a, b driftDiff) int { return cmp.Compare(a.Path, b.Path) })
 	return diffs
 }
 

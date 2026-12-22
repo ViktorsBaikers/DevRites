@@ -92,8 +92,8 @@ func runArgv(t *testing.T, workdir string, env []string, stdin string, name stri
 	cmd.Stderr = &errBuf
 	err := cmd.Run()
 	if err != nil {
-		var ee *exec.ExitError
-		if !errors.As(err, &ee) {
+		ee, ok := errors.AsType[*exec.ExitError](err)
+		if !ok {
 			t.Fatalf("running %s %v: %v", name, args, err)
 		}
 		code = ee.ExitCode()

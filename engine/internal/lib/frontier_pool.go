@@ -1,6 +1,7 @@
 package lib
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -388,10 +389,7 @@ func (p *preparationPool) writerPriority(root, source string) (int, error) {
 			return 0, err
 		}
 		for _, candidate := range ready {
-			workspace := candidate.Workspace
-			if workspace == "" {
-				workspace = p.controller
-			}
+			workspace := cmp.Or(candidate.Workspace, p.controller)
 			if workspace != source && frontierSerialReason(records, source, workspace, candidate.ID) != "" {
 				continue
 			}
@@ -409,10 +407,7 @@ func (p *preparationPool) writerPriority(root, source string) (int, error) {
 			if row.WrightStatus == parallel.WrightIntegrated || row.WrightStatus == parallel.WrightGreen {
 				continue
 			}
-			workspace := row.Workspace
-			if workspace == "" {
-				workspace = controller
-			}
+			workspace := cmp.Or(row.Workspace, controller)
 			key := parallel.SliceKey(workspace, row.ID)
 			if !readyKeys[key] {
 				continue
@@ -437,10 +432,7 @@ func (p *preparationPool) writerPriority(root, source string) (int, error) {
 			return 0, err
 		}
 		for _, pick := range picks {
-			workspace := pick.Workspace
-			if workspace == "" {
-				workspace = p.controller
-			}
+			workspace := cmp.Or(pick.Workspace, p.controller)
 			pending[parallel.SliceKey(workspace, pick.ID)] = true
 		}
 	}

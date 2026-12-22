@@ -2,7 +2,7 @@ package bench
 
 import (
 	"math"
-	"sort"
+	"slices"
 )
 
 // uNull returns P(U = u) for u = 0..n*m under the Mann-Whitney null with arm
@@ -76,7 +76,7 @@ func hlRatio(x, y []float64, alpha float64) (est, lo, hi float64, ok bool) {
 	if k == 0 {
 		return 0, 0, 0, false
 	}
-	sort.Float64s(z)
+	slices.Sort(z)
 	return math.Exp(median(z)), math.Exp(z[k-1]), math.Exp(z[len(z)-k]), true
 }
 
@@ -86,13 +86,13 @@ func hlRatio(x, y []float64, alpha float64) (est, lo, hi float64, ok bool) {
 // F(k-1) >= 1-alpha and the lower bound x_(j) for the largest j with
 // F(j-1) <= alpha.
 func quantileBounds(xs []float64, p, alpha float64) (lcb, ucb float64) {
-	s := append([]float64(nil), xs...)
-	sort.Float64s(s)
+	s := slices.Clone(xs)
+	slices.Sort(s)
 	n := len(s)
 	lcb, ucb = math.Inf(-1), math.Inf(1)
 	lg := func(k int) float64 { v, _ := math.Lgamma(float64(k) + 1); return v }
 	cdf := 0.0
-	for i := 0; i < n; i++ { // cdf = F(i) after this step
+	for i := range n { // cdf = F(i) after this step
 		cdf += math.Exp(lg(n) - lg(i) - lg(n-i) + float64(i)*math.Log(p) + float64(n-i)*math.Log1p(-p))
 		if cdf <= alpha {
 			lcb = s[i] // j = i+1
@@ -107,8 +107,8 @@ func quantileBounds(xs []float64, p, alpha float64) (lcb, ucb float64) {
 
 // quantile7 is the linearly interpolated sample quantile (Hyndman-Fan type 7).
 func quantile7(xs []float64, p float64) float64 {
-	s := append([]float64(nil), xs...)
-	sort.Float64s(s)
+	s := slices.Clone(xs)
+	slices.Sort(s)
 	h := p * float64(len(s)-1)
 	i := int(math.Floor(h))
 	if i+1 >= len(s) {

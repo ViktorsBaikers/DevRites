@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/devrites/devrites/internal/devritespaths"
@@ -46,7 +46,7 @@ func ListFeatures(root string) ([]string, error) {
 			slugs = append(slugs, entry.Name())
 		}
 	}
-	sort.Strings(slugs)
+	slices.Sort(slugs)
 	return slugs, nil
 }
 

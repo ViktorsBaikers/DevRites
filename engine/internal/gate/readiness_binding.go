@@ -2,6 +2,7 @@ package gate
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
@@ -167,7 +168,7 @@ func verifyReadinessBinding(observation *state.WorkspaceObservation) (string, er
 
 	attempts := 0
 	matches := 0
-	for _, raw := range strings.Split(string(visible), "\n") {
+	for raw := range strings.SplitSeq(string(visible), "\n") {
 		line := strings.TrimSuffix(raw, "\r")
 		if !strings.Contains(line, readinessBindingLabel) {
 			continue
@@ -323,10 +324,7 @@ func delimiterRow(line string) bool {
 
 func readinessDiagnosticError(diagnostic state.ArtifactDiagnostic) error {
 	prefix := fmt.Sprintf("readiness input %s is %s (%s); ", diagnostic.Path, diagnostic.State, diagnostic.Code)
-	repair := diagnosticRepair(diagnostic.Code)
-	if repair == "" {
-		repair = "restore a readable regular file"
-	}
+	repair := cmp.Or(diagnosticRepair(diagnostic.Code), "restore a readable regular file")
 	return errors.New(prefix + repair)
 }
 
@@ -343,12 +341,7 @@ func phaseRequiresReadinessBinding(policy state.PhasePolicy) bool {
 }
 
 func policyRequires(policy state.PhasePolicy, name state.ArtifactPath) bool {
-	for _, artifact := range policy.RequiredArtifacts {
-		if artifact == name {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(policy.RequiredArtifacts, name)
 }
 
 func writeReadinessField(digest io.Writer, value string) {

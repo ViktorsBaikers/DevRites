@@ -22,7 +22,7 @@ func TestNetworkImportsStayInReleaseBoundary(t *testing.T) {
 	}
 	forbidden := map[string]bool{"net": true, "net/http": true, "net/rpc": true, "net/smtp": true}
 	allowed := map[string]bool{"github.com/devrites/devrites/internal/release": true}
-	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(out)), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) == 0 {
 			continue

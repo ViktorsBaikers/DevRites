@@ -1,6 +1,7 @@
 package lib
 
 import (
+	"cmp"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -340,7 +341,7 @@ func writerSafeChecks(root, slug, slice string, tasks []byte, ids string) (strin
 		}
 		approved = acceptance.ApprovedCommands(plan)
 	}
-	for _, id := range strings.Split(ids, ",") {
+	for id := range strings.SplitSeq(ids, ",") {
 		id = strings.TrimSpace(id)
 		if id == "" {
 			continue
@@ -361,10 +362,7 @@ func writerSafeChecks(root, slug, slice string, tasks []byte, ids string) (strin
 			return "", fmt.Errorf("--checks: gate %s CHECK is not an approved test-plan.md Build-entry preflight row", id)
 		}
 		names = append(names, id)
-		cwd := gate.Cwd
-		if cwd == "" {
-			cwd = "repository root"
-		}
+		cwd := cmp.Or(gate.Cwd, "repository root")
 		fmt.Fprintf(&rows, "- %s (cwd %s): `%s`\n", id, cwd, gate.Check)
 	}
 	if len(doc.WriterGates()) > 0 {

@@ -2,6 +2,7 @@ package lib
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -9,7 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/devrites/devrites/internal/devritespaths"
@@ -310,7 +311,7 @@ func freezeRows(project string, paths []string) ([]candidateRow, error) {
 	if len(rows) > maxCandidateRows {
 		return nil, errors.New("path set exceeds 4096 rows")
 	}
-	sort.Slice(rows, func(i, j int) bool { return rows[i].path < rows[j].path })
+	slices.SortFunc(rows, func(a, b candidateRow) int { return cmp.Compare(a.path, b.path) })
 	return rows, nil
 }
 
@@ -338,19 +339,18 @@ func freezeDiff(project, base string, rows []candidateRow) ([]byte, string, erro
 	if err != nil {
 		return nil, "", err
 	}
-	diff = append([]byte(nil), diff...)
+	diff = bytes.Clone(diff)
 	untracked, err := runGitCommand(project, nil, append([]string{"--literal-pathspecs", "ls-files", "--others", "-z", "--"}, names...)...)
 	if err != nil {
 		return nil, "", err
 	}
-	for _, name := range strings.Split(string(untracked), "\x00") {
+	for name := range strings.SplitSeq(string(untracked), "\x00") {
 		if name == "" {
 			continue
 		}
 		var part cappedGitOutput
 		_, err := runGitCommandIO(project, nil, nil, &part, append(append([]string{"diff", "--no-index"}, flags...), "--", "/dev/null", name)...)
-		var gitErr *gitCommandError
-		if err != nil && !(errors.As(err, &gitErr) && gitErr.exitCode == 1) {
+		if gitErr, ok := errors.AsType[*gitCommandError](err); err != nil && (!ok || gitErr.exitCode != 1) {
 			return nil, "", err // --no-index exits 1 when the files differ
 		}
 		if part.truncated || len(diff)+part.Len() > gitOutputLimit {

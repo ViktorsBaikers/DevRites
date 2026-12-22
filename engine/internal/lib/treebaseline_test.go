@@ -3,6 +3,7 @@ package lib
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -81,11 +82,7 @@ func TestTreeTripwire(t *testing.T) {
 	if err := json.Unmarshal(raw, &baseline); err != nil {
 		t.Fatal(err)
 	}
-	var keys []string
-	for k := range baseline {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
+	keys := slices.Sorted(maps.Keys(baseline))
 	if !slices.Equal(keys, []string{"notes.txt", "tracked.go"}) {
 		t.Fatalf("baseline keys = %v; want only dirty product paths", keys)
 	}

@@ -66,7 +66,7 @@ func ObserveSummaryFor(root, slug string) (ObserveSummary, error) {
 		Status:            report.Status,
 		NextAction:        report.NextAction,
 		PrinciplesPresent: report.PrinciplesPresent,
-		MissingFiles:      append([]string(nil), report.MissingFiles...),
+		MissingFiles:      slices.Clone(report.MissingFiles),
 		MissingSections:   missingSectionNames(report.Missing),
 	}
 
@@ -77,18 +77,18 @@ func ObserveSummaryFor(root, slug string) (ObserveSummary, error) {
 	case graphErr != nil:
 		summary.Unreadable = append(summary.Unreadable, "tasks.md")
 	case len(graph.Slices) > 0 || len(graph.Problems) > 0:
-		slices := make([]ObserveSlice, 0, len(graph.Slices))
+		nodes := make([]ObserveSlice, 0, len(graph.Slices))
 		for _, slice := range graph.Slices {
 			deps := make([]string, 0, len(slice.Dependencies))
 			deps = append(deps, slice.Dependencies...)
-			slices = append(slices, ObserveSlice{ID: slice.ID, DependsOn: deps})
+			nodes = append(nodes, ObserveSlice{ID: slice.ID, DependsOn: deps})
 		}
 		summary.TaskGraph = &ObserveTaskGraph{
 			SliceCount: len(graph.Slices),
-			Slices:     slices,
-			Cycle:      append([]string(nil), graph.Cycle...),
-			Unknown:    append([]string(nil), graph.Unknown...),
-			Problems:   append([]string(nil), graph.Problems...),
+			Slices:     nodes,
+			Cycle:      slices.Clone(graph.Cycle),
+			Unknown:    slices.Clone(graph.Unknown),
+			Problems:   slices.Clone(graph.Problems),
 			OK:         len(graph.Problems) == 0,
 		}
 	}

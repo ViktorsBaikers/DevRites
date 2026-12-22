@@ -4,9 +4,10 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -103,11 +104,7 @@ func mergeManifestLocked(root, slug, workspace string, args []string, stdout, st
 	}
 	fold(releaseRows)
 
-	paths := make([]string, 0, len(merged))
-	for path := range merged {
-		paths = append(paths, path)
-	}
-	sort.Strings(paths)
+	paths := slices.Sorted(maps.Keys(merged))
 	body := make([]string, 0, len(paths)+2)
 	if len(paths) == 0 {
 		body = append(body, "No project files.")
@@ -254,10 +251,8 @@ func walkSequenceChain(root, slug, workspace string) ([]string, [][]candidateRow
 	if len(chain) == 0 && !numbered {
 		return nil, nil, fmt.Errorf("%s has no sequence_parent; pass an explicit ordered predecessor list", slug)
 	}
-	for i, j := 0, len(chain)-1; i < j; i, j = i+1, j-1 {
-		chain[i], chain[j] = chain[j], chain[i]
-		manifests[i], manifests[j] = manifests[j], manifests[i]
-	}
+	slices.Reverse(chain)
+	slices.Reverse(manifests)
 	return chain, manifests, nil
 }
 
@@ -306,11 +301,11 @@ func VerifyReleaseUnion(root, slug string) error {
 		}
 	}
 	if len(missing) > 0 {
-		sort.Strings(missing)
+		slices.Sort(missing)
 		const show = 8
 		list := missing
 		if len(list) > show {
-			list = append(append([]string(nil), missing[:show]...), fmt.Sprintf("…and %d more", len(missing)-show))
+			list = append(slices.Clone(missing[:show]), fmt.Sprintf("…and %d more", len(missing)-show))
 		}
 		return fmt.Errorf("release manifest does not cover the recorded sequence chain; run `devrites-engine state merge-manifest %s`. Missing: %s", slug, strings.Join(list, ", "))
 	}
@@ -363,7 +358,7 @@ func replaceManifestSectionBody(raw []byte, body []string) ([]byte, error) {
 			break
 		}
 	}
-	emitted := append([]string(nil), body...)
+	emitted := slices.Clone(body)
 	if crlf {
 		for i := range emitted {
 			emitted[i] += "\r"

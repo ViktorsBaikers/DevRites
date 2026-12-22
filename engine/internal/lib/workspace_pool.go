@@ -64,7 +64,7 @@ func WorkspaceReady(repoRoot, controller, target string) ([]parallel.SlicePaths,
 		notices = append(notices, fmt.Sprintf("%s: status %s withholds writer admission; native controller must resolve this state", target, status))
 	}
 	if result.Blocked {
-		for _, line := range strings.Split(strings.TrimSpace(result.Render()), "\n") {
+		for line := range strings.SplitSeq(strings.TrimSpace(result.Render()), "\n") {
 			notices = append(notices, target+": "+line)
 		}
 	}

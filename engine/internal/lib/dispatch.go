@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -135,11 +134,11 @@ type dispatchWave struct {
 	ControllerBatch  string                   `json:"controller_batch,omitempty"` // cohort admission identity, not evidence of actor checkout
 	AdmittedPaths    map[string][]string      `json:"admitted_paths,omitempty"`   // immutable normalized write sets, keyed by source-local slice
 	PreparationFor   string                   `json:"preparation_for,omitempty"`
-	SequenceResearch bool                     `json:"sequence_research,omitempty"`
+	SequenceResearch bool                     `json:"sequence_research,omitzero"`
 	PoolRoot         string                   `json:"pool_root,omitempty"`
 	PoolSource       string                   `json:"pool_source,omitempty"`
 	PoolParent       string                   `json:"pool_parent,omitempty"`
-	PoolPosition     int                      `json:"pool_position,omitempty"`
+	PoolPosition     int                      `json:"pool_position,omitzero"`
 }
 
 // dispatchClaim carries the wave-claim flags; ttl 0 means unset.
@@ -162,7 +161,7 @@ func waveStarted(w *dispatchWave) bool {
 type dispatchRole struct {
 	Handle     string `json:"handle,omitempty"`
 	StartedAt  string `json:"started,omitempty"`
-	Returned   bool   `json:"returned,omitempty"`
+	Returned   bool   `json:"returned,omitzero"`
 	ReturnedAt string `json:"returned_at,omitempty"`
 }
 
@@ -781,7 +780,7 @@ func dispatchLocked(root, slug, sub, phase, wave, role, handle, reason string, r
 			}
 		}
 		if len(missing) > 0 {
-			sort.Strings(missing)
+			slices.Sort(missing)
 			return fail("wave %q cannot seal: no start handle for %s", wave, strings.Join(missing, ","))
 		}
 		w.State = "sealed"
@@ -1159,7 +1158,7 @@ func admitWrightRounds(root, slug string, f *dispatchFile, w *dispatchWave, revi
 		}
 		lines = append(lines, fmt.Sprintf("dispatch: %s %s round %d (reslice review every %d)", id, kind, round, wrightRoundsPerReview))
 		if len(unreturned) > 0 {
-			sort.Strings(unreturned)
+			slices.Sort(unreturned)
 			lines = append(lines, fmt.Sprintf("dispatch: WARNING: %s earlier wave(s) %s never returned; record `dispatch return` or `dispatch abandon --reason`", id, strings.Join(unreturned, ",")))
 		}
 	}
@@ -1367,10 +1366,10 @@ func inflightWaves(f *dispatchFile) []InflightWave {
 				pending = append(pending, role)
 			}
 		}
-		sort.Strings(pending)
+		slices.Sort(pending)
 		out = append(out, InflightWave{Wave: name, Phase: w.Phase, State: w.State, Pending: pending, Slices: w.Slices})
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Wave < out[j].Wave })
+	slices.SortFunc(out, func(a, b InflightWave) int { return cmp.Compare(a.Wave, b.Wave) })
 	return out
 }
 

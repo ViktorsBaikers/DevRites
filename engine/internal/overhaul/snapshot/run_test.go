@@ -594,7 +594,7 @@ func TestCaptureManifestFingerprintMatchesFiles(t *testing.T) {
 		}
 	}()
 	defer func() { close(stop); <-done }()
-	for i := 0; i < 20; i++ {
+	for i := range 20 {
 		out := filepath.Join(t.TempDir(), "snap")
 		if code, _, _ := run("capture", root, out); code != 0 {
 			continue

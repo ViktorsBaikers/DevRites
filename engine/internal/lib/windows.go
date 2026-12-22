@@ -2,6 +2,7 @@ package lib
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"fmt"
 	"io"
@@ -196,7 +197,7 @@ func removedTestHits(diff string) []windowHit {
 	var order []string
 	var oldPath, file string
 	inHeader, deleted := false, false
-	for _, line := range strings.Split(diff, "\n") {
+	for line := range strings.SplitSeq(diff, "\n") {
 		switch {
 		case strings.HasPrefix(line, "diff --git "):
 			inHeader, deleted, file = true, false, ""
@@ -244,7 +245,7 @@ func addedLinesFromDiff(diff string) ([]windowHit, map[string]bool) {
 	var path string
 	newLine := 0
 	inHunk := false
-	for _, line := range strings.Split(diff, "\n") {
+	for line := range strings.SplitSeq(diff, "\n") {
 		switch {
 		case strings.HasPrefix(line, "+++ "):
 			p := diffHeaderPath(strings.TrimPrefix(line, "+++ "))
@@ -257,8 +258,7 @@ func addedLinesFromDiff(diff string) ([]windowHit, map[string]bool) {
 		case strings.HasPrefix(line, "@@"):
 			inHunk = false
 			// @@ -a,b +c,d @@ — the +c side is the new-file start.
-			if i := strings.Index(line, "+"); i >= 0 {
-				rest := line[i+1:]
+			if _, rest, ok := strings.Cut(line, "+"); ok {
 				end := strings.IndexAny(rest, " ,@")
 				if end < 0 {
 					end = len(rest)
@@ -310,10 +310,7 @@ func scanWholeFile(root, rel string, hits []windowHit) []windowHit {
 
 // windowsHits collects introduced deferral markers for the requested diff mode.
 func windowsHits(opts diffScopeOpts) ([]windowHit, error) {
-	dir := opts.cwd
-	if dir == "" {
-		dir = opts.root
-	}
+	dir := cmp.Or(opts.cwd, opts.root)
 	var hits []windowHit
 	// Repository diff config (color, external diff, textconv, mnemonic or no
 	// prefixes) must not reshape the patch this parser reads.
@@ -449,7 +446,7 @@ func isUnbornHEAD(dir string) bool {
 func parseWindowsWaivers(raw string) (map[windowWaiver]int, []string) {
 	waivers := map[windowWaiver]int{}
 	var warnings []string
-	for _, line := range strings.Split(string(raw), "\n") {
+	for line := range strings.SplitSeq(string(raw), "\n") {
 		trimmed := strings.TrimSpace(line)
 		if !strings.HasPrefix(trimmed, "-") && !strings.HasPrefix(trimmed, "*") {
 			continue

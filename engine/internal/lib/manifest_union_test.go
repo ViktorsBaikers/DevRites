@@ -217,7 +217,7 @@ func TestMergeManifestRejectsParentMismatchAndMissingPredecessor(t *testing.T) {
 func TestSequenceChainBeyondBoundRefusesInsteadOfTruncating(t *testing.T) {
 	root := unionRoot(t)
 	n := maxSequenceChain + 6
-	for i := 0; i < n; i++ {
+	for i := range n {
 		slug := fmt.Sprintf("feat-%03d", i)
 		unionWorkspace(t, root, slug, manifestBody(fmt.Sprintf("| present | `src/f%03d.ts` | SLICE-001 | Added. |", i)), false)
 	}

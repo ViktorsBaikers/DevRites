@@ -29,7 +29,7 @@ func ForVerb(verb string) Command {
 // ForAction extracts the first explicit rite invocation from a cursor action.
 // Cursor values may append a short reason after the command.
 func ForAction(action string) Command {
-	for _, field := range strings.Fields(action) {
+	for field := range strings.FieldsSeq(action) {
 		field = strings.Trim(field, "`'\"()[]{}<>,.;:")
 		if strings.HasPrefix(field, "/rite-") || strings.HasPrefix(field, "$rite-") || strings.HasPrefix(field, "/skill:rite-") {
 			return ForVerb(field)

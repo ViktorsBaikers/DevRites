@@ -82,7 +82,7 @@ func frontierCanonicalRoadmap(nodes map[string]*frontierWorkspace, ordered []str
 		return nil, artifacts, fmt.Errorf("canonical roadmap decision malformed: %w", parseErr)
 	}
 	headings := 0
-	for _, line := range strings.Split(string(structural), "\n") {
+	for line := range strings.SplitSeq(string(structural), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) >= 2 && fields[0] == "##" && fields[1] == decision {
 			headings++

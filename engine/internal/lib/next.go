@@ -229,7 +229,7 @@ func countOpenQuestions(path string) int {
 		data = visible
 	}
 	count := 0
-	for _, line := range strings.Split(string(data), "\n") {
+	for line := range strings.SplitSeq(string(data), "\n") {
 		if openStatusLine.MatchString(line) || openTableCell.MatchString(line) {
 			count++
 		}

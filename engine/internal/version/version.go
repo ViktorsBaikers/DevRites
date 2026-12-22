@@ -23,7 +23,7 @@ func Compare(a, b string) (cmp int, ok bool) {
 	if !oka || !okb {
 		return 0, false
 	}
-	for i := 0; i < 3; i++ {
+	for i := range 3 {
 		switch {
 		case pa[i] < pb[i]:
 			return -1, true

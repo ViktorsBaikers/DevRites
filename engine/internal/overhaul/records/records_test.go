@@ -3,6 +3,7 @@ package records
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -275,9 +276,7 @@ func ready(f *fixture, r map[string]J, gates J) {
 	for _, g := range score.GateIDs(true) {
 		all[g] = "PASS"
 	}
-	for g, st := range gates {
-		all[g] = st
-	}
+	maps.Copy(all, gates)
 	scorecard(f, r, all)
 	r["scorecard.json"]["readiness_verdict"] = "MEETS_TARGETS"
 	r["run.json"]["readiness_verdict"] = "MEETS_TARGETS"

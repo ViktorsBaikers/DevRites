@@ -2,16 +2,17 @@ package lib
 
 import (
 	"bytes"
+	"cmp"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strings"
 
 	"github.com/devrites/devrites/internal/devritespaths"
@@ -387,10 +388,7 @@ func RunContext(root string, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if opts.slug != "" {
-		phaseLabel := opts.phase
-		if phaseLabel == "" {
-			phaseLabel = opts.skill
-		}
+		phaseLabel := cmp.Or(opts.phase, opts.skill)
 		status := "materialized"
 		if unchanged {
 			status = "unchanged"
@@ -849,8 +847,8 @@ type contextOpts struct {
 
 func (opts contextOpts) effectivePhase() string {
 	if opts.skill != "" {
-		if strings.HasPrefix(opts.skill, "rite-") {
-			return strings.TrimPrefix(opts.skill, "rite-")
+		if after, ok := strings.CutPrefix(opts.skill, "rite-"); ok {
+			return after
 		}
 		return ""
 	}
@@ -885,7 +883,7 @@ func parseContextArgs(args []string, stderr io.Writer) (contextOpts, int) {
 		case "--slice":
 			opts.slices = append(opts.slices, value)
 		case "--trigger", "--triggers":
-			for _, name := range strings.Split(value, ",") {
+			for name := range strings.SplitSeq(value, ",") {
 				if name = strings.TrimSpace(name); name != "" {
 					opts.triggers = append(opts.triggers, name)
 				}
@@ -1050,10 +1048,7 @@ func activeSliceScope(sources *contextSources) (string, error) {
 }
 
 func bundleName(opts contextOpts) string {
-	name := opts.phase
-	if name == "" {
-		name = opts.skill
-	}
+	name := cmp.Or(opts.phase, opts.skill)
 	if opts.recheck != "" && opts.effectivePhase() == "vet" {
 		name = "vet"
 	}
@@ -1070,12 +1065,7 @@ func bundleName(opts contextOpts) string {
 }
 
 func sortedKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	return keys
+	return slices.Sorted(maps.Keys(m))
 }
 
 func orDash(s string) string {

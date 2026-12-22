@@ -74,7 +74,7 @@ func TestFrontierCanonicalRoadmapSupersedesHistoryReadOnly(t *testing.T) {
 			text = out.String()
 			authority := "frontier-authority: " + filepath.Join(dir, "roadmap.md") + "," + filepath.Join(dir, "decisions.md")
 			authorityFound := false
-			for _, line := range strings.Split(text, "\n") {
+			for line := range strings.SplitSeq(text, "\n") {
 				authorityFound = authorityFound || line == authority
 			}
 			if !authorityFound {

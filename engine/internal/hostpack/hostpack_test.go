@@ -308,7 +308,7 @@ func TestMarkerBlockAppendStripRoundTripAddsNoBlankLines(t *testing.T) {
 	codex := []byte(CodexAgentsMerge.Begin + "\nC\n" + CodexAgentsMerge.End + "\n")
 	pi := []byte(PiAgentsMerge.Begin + "\nP\n" + PiAgentsMerge.End + "\n")
 	data := []byte("user guidance\n")
-	for cycle := 0; cycle < 3; cycle++ {
+	for cycle := range 3 {
 		var err error
 		if data, err = MergeMarkerBlock(data, codex, CodexAgentsMerge.Begin, CodexAgentsMerge.End); err != nil {
 			t.Fatal(err)

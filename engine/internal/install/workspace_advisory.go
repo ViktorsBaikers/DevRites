@@ -5,7 +5,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/devrites/devrites/internal/state"
@@ -40,7 +40,7 @@ func reportStaleWorkspaces(stdout io.Writer, target string) {
 	if len(stale) == 0 {
 		return
 	}
-	sort.Strings(stale)
+	slices.Sort(stale)
 	fmt.Fprintf(stdout, "workspaces predating schema %d: %s\n", state.SchemaVersion, strings.Join(stale, ", "))
 	fmt.Fprintln(stdout, "  run `devrites-engine migrate <slug>` per workspace before resuming them")
 }

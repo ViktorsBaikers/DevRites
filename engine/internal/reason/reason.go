@@ -3,7 +3,7 @@ package reason
 
 import (
 	"fmt"
-	"sort"
+	"slices"
 )
 
 // ID identifies one rule outcome independently of its human wording.
@@ -53,7 +53,7 @@ func Known(id ID) bool {
 
 // All returns the catalog in lexical order for generators and tests.
 func All() []ID {
-	out := append([]ID(nil), catalog...)
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	out := slices.Clone(catalog)
+	slices.Sort(out)
 	return out
 }

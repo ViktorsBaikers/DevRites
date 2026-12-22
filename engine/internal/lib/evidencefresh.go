@@ -1,6 +1,7 @@
 package lib
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -23,10 +24,7 @@ func EvidenceFresh(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	workDir := featureDir(root, slug)
 	if slug == "" || !isDir(workDir) {
-		name := slug
-		if name == "" {
-			name = "<unset>"
-		}
+		name := cmp.Or(slug, "<unset>")
 		fmt.Fprintf(stderr, "evidence-fresh: no active workspace (slug=%s)\n", name)
 		return 5
 	}
@@ -60,7 +58,7 @@ func requireCandidateDigest(name, want string) error {
 		return err
 	}
 	var tagged []string
-	for _, line := range strings.Split(strings.ReplaceAll(string(content), "\r\n", "\n"), "\n") {
+	for line := range strings.SplitSeq(strings.ReplaceAll(string(content), "\r\n", "\n"), "\n") {
 		if strings.Contains(line, "Candidate SHA-256:") {
 			tagged = append(tagged, line)
 		}

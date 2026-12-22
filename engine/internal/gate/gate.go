@@ -337,7 +337,7 @@ func specUnreadAcceptanceProblems(spec []byte) []string {
 	}
 	seen := map[string]bool{}
 	readHeading := false
-	for _, line := range strings.Split(string(structural), "\n") {
+	for line := range strings.SplitSeq(string(structural), "\n") {
 		if specAcceptanceHeadingRE.MatchString(line) {
 			if trimmed := strings.TrimSpace(line); !readHeading && specCanonicalAcceptanceHead.MatchString(trimmed) {
 				readHeading = true
@@ -458,12 +458,7 @@ func targetRequiresArtifact(target state.Phase, path state.ArtifactPath) bool {
 	if !ok {
 		return false
 	}
-	for _, required := range policy.RequiredArtifacts {
-		if required == path {
-			return true
-		}
-	}
-	return false
+	return slices.Contains(policy.RequiredArtifacts, path)
 }
 
 func diagnosticRepair(code state.DiagnosticCode) string {

@@ -144,10 +144,10 @@ func afkAutoPickable(root, qfile string) []openQuestion {
 		return nil
 	}
 	allowed := map[string]bool{}
-	for _, line := range strings.Split(string(afk), "\n") {
+	for line := range strings.SplitSeq(string(afk), "\n") {
 		if rest, ok := strings.CutPrefix(strings.TrimSpace(line), "allow_gates:"); ok {
 			rest, _, _ = strings.Cut(rest, "#")
-			for _, gate := range strings.Split(strings.Trim(strings.TrimSpace(rest), "[]"), ",") {
+			for gate := range strings.SplitSeq(strings.Trim(strings.TrimSpace(rest), "[]"), ",") {
 				if gate = strings.ToLower(strings.TrimSpace(gate)); gate != "" {
 					allowed[gate] = true
 				}

@@ -241,9 +241,9 @@ func TestAutocompleteGlobalCLITriggerReplayRetainsPreparationPurposeAndHostTree(
 				t.Fatalf("initial purpose context: %d %s%s", code, out, errOut)
 			}
 			command := ""
-			for _, line := range strings.Split(out, "\n") {
-				if strings.HasPrefix(line, "triggers: apply with: ") {
-					command = strings.TrimPrefix(line, "triggers: apply with: ")
+			for line := range strings.SplitSeq(out, "\n") {
+				if after, ok := strings.CutPrefix(line, "triggers: apply with: "); ok {
+					command = after
 					break
 				}
 			}

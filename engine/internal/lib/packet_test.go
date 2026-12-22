@@ -523,7 +523,7 @@ func TestPacketKeepsHeaderRowsOfLargeCandidate(t *testing.T) {
 	root, workspace, _ := packetTestWorkspace(t)
 	var sums strings.Builder
 	fmt.Fprintf(&sums, "devrites-candidate-sha256 v1\nbase 0123456789abcdef0123456789abcdef01234567\ndiff %x packets/r3.diff\n", sha256.Sum256([]byte("diff --git a/src/a.go b/src/a.go\n")))
-	for i := 0; i < 600; i++ {
+	for i := range 600 {
 		fmt.Fprintf(&sums, "file 2222222222222222222222222222222222222222222222222222222222222222 src/pkg/file%04d.go\n", i)
 	}
 	sums.WriteString("aggregate 3333333333333333333333333333333333333333333333333333333333333333\n")

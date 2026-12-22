@@ -85,8 +85,8 @@ func runDevritesIO(t *testing.T, root, stdin string, extraEnv []string, args ...
 	err := cmd.Run()
 	code = 0
 	if err != nil {
-		var ee *exec.ExitError
-		if !errors.As(err, &ee) {
+		ee, ok := errors.AsType[*exec.ExitError](err)
+		if !ok {
 			t.Fatalf("running %v: %v", args, err)
 		}
 		code = ee.ExitCode()

@@ -1,6 +1,7 @@
 package parallel
 
 import (
+	"cmp"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -183,10 +184,7 @@ func cmdSelect(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 				}
 				if err == nil {
 					for _, sp := range ready {
-						source := sp.Workspace
-						if source == "" {
-							source = slug
-						}
+						source := cmp.Or(sp.Workspace, slug)
 						if source != target {
 							err = fmt.Errorf("candidate source %s does not match requested workspace", source)
 							break

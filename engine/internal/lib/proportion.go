@@ -5,7 +5,7 @@ import (
 	"io"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/devrites/devrites/internal/devritespaths"
@@ -70,7 +70,7 @@ func proportionAdvisories(weights map[string]sliceWeight, baseline map[string]in
 			perAC = append(perAC, float64(w.Bytes)/float64(w.ACs))
 		}
 	}
-	sort.Float64s(perAC)
+	slices.Sort(perAC)
 	median := 0.0
 	if len(perAC) >= proofRatioMinSlices {
 		median = perAC[len(perAC)/2]
@@ -81,7 +81,7 @@ func proportionAdvisories(weights map[string]sliceWeight, baseline map[string]in
 			ids = append(ids, id)
 		}
 	}
-	sort.Strings(ids)
+	slices.Sort(ids)
 	const fix = "move proof rows that quote no AC/REQ/INV/PROH/DEC/EDGE line into an optional slice instead of repairing them"
 	var lines []string
 	for _, id := range ids {

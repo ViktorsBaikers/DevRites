@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strings"
 
 	"github.com/devrites/devrites/internal/devritespaths"
@@ -38,7 +38,7 @@ func CandidateOmissions(root, slug string) ([]string, error) {
 	}
 	var commits []string
 	base := ""
-	for _, line := range strings.Split(strings.TrimSpace(string(log)), "\n") {
+	for line := range strings.SplitSeq(strings.TrimSpace(string(log)), "\n") {
 		fields := strings.SplitN(line, "\x1f", 3)
 		if len(fields) != 3 || !strings.HasPrefix(fields[2], "WIP("+slug+"):") {
 			continue
@@ -65,7 +65,7 @@ func CandidateOmissions(root, slug string) ([]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		for _, name := range strings.Split(string(names), "\x00") {
+		for name := range strings.SplitSeq(string(names), "\x00") {
 			if name != "" {
 				touched[name] = true
 			}
@@ -80,12 +80,12 @@ func CandidateOmissions(root, slug string) ([]string, error) {
 		listed[row.path] = true
 	}
 	var omitted []string
-	for _, name := range strings.Split(string(net), "\x00") {
+	for name := range strings.SplitSeq(string(net), "\x00") {
 		if name != "" && touched[name] && !listed[name] && !forbiddenCandidateStatePath(name) {
 			omitted = append(omitted, name)
 		}
 	}
-	sort.Strings(omitted)
+	slices.Sort(omitted)
 	return omitted, nil
 }
 

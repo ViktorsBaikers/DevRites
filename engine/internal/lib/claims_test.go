@@ -280,12 +280,10 @@ func TestClaimAddConcurrentOverlapOneWins(t *testing.T) {
 	codes := make(chan int, n)
 	var wg sync.WaitGroup
 	for i := range n {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			var out, errOut bytes.Buffer
 			codes <- RunClaim(root, []string{"add", "--session", fmt.Sprintf("s%d", i), "pkg/a.go"}, &out, &errOut)
-		}()
+		})
 	}
 	wg.Wait()
 	close(codes)

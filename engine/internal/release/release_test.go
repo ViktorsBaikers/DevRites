@@ -4,7 +4,6 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
-	"context"
 	"crypto/sha256"
 	"fmt"
 	"net/http"
@@ -42,8 +41,7 @@ func TestLatestAndAcquireVerifiedRelease(t *testing.T) {
 			return
 		}
 		name := filepath.Base(r.URL.Path)
-		if strings.HasSuffix(name, ".sha256") {
-			assetName := strings.TrimSuffix(name, ".sha256")
+		if assetName, ok := strings.CutSuffix(name, ".sha256"); ok {
 			asset, ok := assets[assetName]
 			if !ok {
 				http.NotFound(w, r)
@@ -64,14 +62,14 @@ func TestLatestAndAcquireVerifiedRelease(t *testing.T) {
 	apiBaseURL, webBaseURL = server.URL, server.URL
 	t.Cleanup(func() { apiBaseURL, webBaseURL = oldAPI, oldWeb })
 
-	gotTag, err := Latest(context.Background(), "owner/repo")
+	gotTag, err := Latest(t.Context(), "owner/repo")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if gotTag != tag {
 		t.Fatalf("latest tag = %q, want %q", gotTag, tag)
 	}
-	candidate, cleanup, err := Acquire(context.Background(), "owner/repo", tag)
+	candidate, cleanup, err := Acquire(t.Context(), "owner/repo", tag)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +130,7 @@ func TestAcquireRejectsChecksumMismatch(t *testing.T) {
 	webBaseURL = server.URL
 	t.Cleanup(func() { webBaseURL = oldWeb })
 
-	_, _, err := Acquire(context.Background(), "owner/repo", tag)
+	_, _, err := Acquire(t.Context(), "owner/repo", tag)
 	if err == nil || !strings.Contains(err.Error(), "checksum mismatch") {
 		t.Fatalf("Acquire error = %v, want checksum mismatch", err)
 	}

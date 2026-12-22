@@ -20,7 +20,6 @@ import (
 	"math/rand/v2"
 	"reflect"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 
@@ -204,7 +203,7 @@ func compare(d map[string]any) (any, error) {
 		}
 		boots[i] = ratio(median(ra), median(rb), lower)
 	}
-	sort.Float64s(boots)
+	slices.Sort(boots)
 	hiIdx := int(0.975*float64(len(boots))) - 1
 	if hiIdx < 0 { // Python's boots[-1]
 		hiIdx += len(boots)
@@ -415,7 +414,7 @@ func checkErrors(d map[string]any, rng *rand.Rand, resamples int, saturated bool
 		}
 		boots[i] = mean(rb) - mean(ra)
 	}
-	sort.Float64s(boots)
+	slices.Sort(boots)
 	lo, hi := boots[int(0.025*float64(len(boots)))], boots[max(0, int(0.975*float64(len(boots)))-1)]
 	pa, pb := mean(ea), mean(eb)
 	if req := ovio.Obj(m["requests"]); req != nil {
@@ -451,8 +450,8 @@ func ratio(base, cand float64, lowerBetter bool) float64 {
 }
 
 func median(xs []float64) float64 {
-	s := append([]float64(nil), xs...)
-	sort.Float64s(s)
+	s := slices.Clone(xs)
+	slices.Sort(s)
 	m := len(s) / 2
 	if len(s)%2 == 1 {
 		return s[m]
