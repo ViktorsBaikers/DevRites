@@ -33,7 +33,7 @@ func git(repo string, args ...string) (string, error) {
 		"LC_ALL=C",
 	)
 	if gitOpNeedsIdentity(args) {
-		env = ensureGitIdentityEnv(env)
+		env = ensureGitIdentityEnv(ctx, repo, env)
 	}
 	cmd.Env = env
 	cmd.WaitDelay = gitWaitDelay
@@ -70,23 +70,27 @@ func gitOpNeedsIdentity(args []string) bool {
 }
 
 // ensureGitIdentityEnv fills author/committer when the host has none (common on
-// CI images). Prefer existing env identity when present.
-func ensureGitIdentityEnv(env []string) []string {
-	keys := map[string]string{
-		"GIT_AUTHOR_NAME":     "devrites-engine",
-		"GIT_AUTHOR_EMAIL":    "engine@devrites.invalid",
-		"GIT_COMMITTER_NAME":  "devrites-engine",
-		"GIT_COMMITTER_EMAIL": "engine@devrites.invalid",
-	}
+// CI images). GIT_* identity variables override git config, so each role is
+// filled only when git finds no explicit identity for it.
+func ensureGitIdentityEnv(ctx context.Context, repo string, env []string) []string {
 	have := make(map[string]bool, len(env))
 	for _, e := range env {
 		if i := strings.IndexByte(e, '='); i > 0 {
 			have[e[:i]] = true
 		}
 	}
-	for k, v := range keys {
-		if !have[k] {
-			env = append(env, k+"="+v)
+	for _, role := range []string{"GIT_AUTHOR", "GIT_COMMITTER"} {
+		// #nosec G204 -- fixed binary and role names, sanitized env
+		cmd := exec.CommandContext(ctx, "git", "-C", repo, "-c", "user.useConfigOnly=true", "var", role+"_IDENT")
+		cmd.Env = env
+		if cmd.Run() == nil {
+			continue
+		}
+		if !have[role+"_NAME"] {
+			env = append(env, role+"_NAME=devrites-engine")
+		}
+		if !have[role+"_EMAIL"] {
+			env = append(env, role+"_EMAIL=engine@devrites.invalid")
 		}
 	}
 	return env
